@@ -1,0 +1,2229 @@
+ROOT FOLDER : C:\Users\purbo\OneDrive\Documents\GitHub\purbonofsq\Segitiga
+TOTAL .PY   : 10
+================================================================================
+
+[1/10] FILE: penggabung_file_python.py
+ENCODING: utf-8 | LINES: 81
+--------------------------------------------------------------------------------
+  1 | import os
+  2 | from pathlib import Path
+  3 | 
+  4 | EXCLUDED_DIRS = {
+  5 |     ".git",
+  6 |     ".venv",
+  7 |     "venv",
+  8 |     "env",
+  9 |     "ENV",
+ 10 |     "__pycache__",
+ 11 |     ".pytest_cache",
+ 12 |     ".mypy_cache",
+ 13 |     ".ruff_cache",
+ 14 |     "node_modules",
+ 15 | }
+ 16 | 
+ 17 | 
+ 18 | def gabungkan_file_python(
+ 19 |     folder_target: str = ".",
+ 20 |     nama_output: str = "gabungan_py.txt",
+ 21 |     sertakan_nomor_baris: bool = True,
+ 22 | ) -> Path:
+ 23 |     base_dir = Path(folder_target).resolve()
+ 24 |     output_path = (base_dir / nama_output).resolve()
+ 25 | 
+ 26 |     py_files: list[Path] = []
+ 27 |     for root, dirs, files in os.walk(base_dir):
+ 28 |         # Cegah masuk ke folder yang dikecualikan
+ 29 |         dirs[:] = sorted(d for d in dirs if d not in EXCLUDED_DIRS)
+ 30 |         for filename in sorted(files):
+ 31 |             if filename.endswith(".py"):
+ 32 |                 full_path = Path(root) / filename
+ 33 |                 if full_path.resolve() != output_path:
+ 34 |                     py_files.append(full_path)
+ 35 | 
+ 36 |     py_files.sort(key=lambda p: str(p.relative_to(base_dir)).lower())
+ 37 | 
+ 38 |     lines_out: list[str] = [
+ 39 |         f"ROOT FOLDER : {base_dir}",
+ 40 |         f"TOTAL .PY   : {len(py_files)}",
+ 41 |         "=" * 80,
+ 42 |         "",
+ 43 |     ]
+ 44 | 
+ 45 |     for idx, py_file in enumerate(py_files, start=1):
+ 46 |         rel_path = py_file.relative_to(base_dir).as_posix()
+ 47 |         try:
+ 48 |             content = py_file.read_text(encoding="utf-8")
+ 49 |             encoding_note = "utf-8"
+ 50 |         except UnicodeDecodeError:
+ 51 |             content = py_file.read_text(encoding="cp1252", errors="replace")
+ 52 |             encoding_note = "cp1252 (fallback)"
+ 53 | 
+ 54 |         file_lines = content.splitlines()
+ 55 |         lines_out.append(f"[{idx}/{len(py_files)}] FILE: {rel_path}")
+ 56 |         lines_out.append(f"ENCODING: {encoding_note} | LINES: {len(file_lines)}")
+ 57 |         lines_out.append("-" * 80)
+ 58 | 
+ 59 |         if sertakan_nomor_baris:
+ 60 |             width = max(3, len(str(len(file_lines))))
+ 61 |             for line_no, line_text in enumerate(file_lines, start=1):
+ 62 |                 lines_out.append(f"{line_no:>{width}} | {line_text}")
+ 63 |         else:
+ 64 |             lines_out.extend(file_lines)
+ 65 | 
+ 66 |         lines_out.append("")
+ 67 |         lines_out.append("=" * 80)
+ 68 |         lines_out.append("")
+ 69 | 
+ 70 |     output_path.write_text("\n".join(lines_out), encoding="utf-8")
+ 71 |     return output_path
+ 72 | 
+ 73 | 
+ 74 | if __name__ == "__main__":
+ 75 |     hasil = gabungkan_file_python(
+ 76 |         folder_target=".",
+ 77 |         nama_output="gabungan_py.txt",
+ 78 |         sertakan_nomor_baris=True,
+ 79 |     )
+ 80 |     print(f"Berhasil digabungkan ke: {hasil}")
+ 81 |     
+
+================================================================================
+
+[2/10] FILE: Proyeksi/ProyeksiSurat.py
+ENCODING: utf-8 | LINES: 162
+--------------------------------------------------------------------------------
+  1 | # --- Kajian Tafsir Luqman - Majelis Ainurrahman ---
+  2 | # --- Program Proyeksi Surat Al Quran ---
+  3 | 
+  4 | # 1. DATA DASAR: DAFTAR 114 SURAT AL-QUR'AN BESERTA JUMLAH AYAT
+  5 | # Format: {Nomor Surat: [Nama Surat, Jumlah Ayat]}
+  6 | SURAT_DATA = {
+  7 |     1: ["Al-Fatihah", 7], 2: ["Al-Baqarah", 286], 3: ["Ali 'Imran", 200], 4: ["An-Nisa'", 176],
+  8 |     5: ["Al-Ma'idah", 120], 6: ["Al-An'am", 165], 7: ["Al-A'raf", 206], 8: ["Al-Anfal", 75],
+  9 |     9: ["At-Taubah", 129], 10: ["Yunus", 109], 11: ["Hud", 123], 12: ["Yusuf", 111],
+ 10 |     13: ["Ar-Ra'd", 43], 14: ["Ibrahim", 52], 15: ["Al-Hijr", 99], 16: ["An-Nahl", 128],
+ 11 |     17: ["Al-Isra'", 111], 18: ["Al-Kahf", 110], 19: ["Maryam", 98], 20: ["Taha", 135],
+ 12 |     21: ["Al-Anbiya'", 112], 22: ["Al-Hajj", 78], 23: ["Al-Mu'minun", 118], 24: ["An-Nur", 64],
+ 13 |     25: ["Al-Furqan", 77], 26: ["Asy-Syu'ara", 227], 27: ["An-Naml", 93], 28: ["Al-Qasas", 88],
+ 14 |     29: ["Al-'Ankabut", 69], 30: ["Ar-Rum", 60], 31: ["Luqman", 34], 32: ["As-Sajdah", 30],
+ 15 |     33: ["Al-Ahzab", 73], 34: ["Saba'", 54], 35: ["Fatir", 45], 36: ["Yasin", 83],
+ 16 |     37: ["As-Saffat", 182], 38: ["Sad", 88], 39: ["Az-Zumar", 75], 40: ["Ghafir", 85],
+ 17 |     41: ["Fussilat", 54], 42: ["Asy-Syura", 53], 43: ["Az-Zukhruf", 89], 44: ["Ad-Dukhan", 59],
+ 18 |     45: ["Al-Jathiyah", 37], 46: ["Al-Ahqaf", 35], 47: ["Muhammad", 38], 48: ["Al-Fath", 29],
+ 19 |     49: ["Al-Hujurat", 18], 50: ["Qaf", 45], 51: ["Adz-Dzariyat", 60], 52: ["At-Tur", 49],
+ 20 |     53: ["An-Najm", 62], 54: ["Al-Qamar", 55], 55: ["Ar-Rahman", 78], 56: ["Al-Waqi'ah", 96],
+ 21 |     57: ["Al-Hadid", 29], 58: ["Al-Mujadalah", 22], 59: ["Al-Hasyr", 24], 60: ["Al-Mumtahanah", 13],
+ 22 |     61: ["As-Saff", 14], 62: ["Al-Jumu'ah", 11], 63: ["Al-Munafiqun", 11], 64: ["At-Taghabun", 18],
+ 23 |     65: ["At-Talaq", 12], 66: ["At-Tahrim", 12], 67: ["Al-Mulk", 30], 68: ["Al-Qalam", 52],
+ 24 |     69: ["Al-Haqqah", 52], 70: ["Al-Ma'arij", 44], 71: ["Nuh", 28], 72: ["Al-Jinn", 28],
+ 25 |     73: ["Al-Muzzammil", 20], 74: ["Al-Muddassir", 56], 75: ["Al-Qiyamah", 40], 76: ["Al-Insan", 31],
+ 26 |     77: ["Al-Mursalat", 50], 78: ["An-Naba'", 40], 79: ["An-Nazi'at", 46], 80: ["Abasa", 42],
+ 27 |     81: ["At-Takwir", 29], 82: ["Al-Infitar", 19], 83: ["Al-Mutaffifin", 36], 84: ["Al-Insyiqaq", 25],
+ 28 |     85: ["Al-Buruj", 22], 86: ["At-Tariq", 17], 87: ["Al-A'la", 19], 88: ["Al-Ghasyiyah", 26],
+ 29 |     89: ["Al-Fajr", 30], 90: ["Al-Balad", 20], 91: ["Asy-Syams", 15], 92: ["Al-Lail", 21],
+ 30 |     93: ["Ad-Duha", 11], 94: ["Al-Insyirah", 8], 95: ["At-Tin", 8], 96: ["Al-'Alaq", 19],
+ 31 |     97: ["Al-Qadr", 5], 98: ["Al-Bayyinah", 8], 99: ["Az-Zalzalah", 8], 100: ["Al-'Adiyat", 11],
+ 32 |     101: ["Al-Qari'ah", 11], 102: ["At-Takasur", 8], 103: ["Al-'Asr", 3], 104: ["Al-Humazah", 9],
+ 33 |     105: ["Al-Fil", 5], 106: ["Quraisy", 4], 107: ["Al-Ma'un", 7], 108: ["Al-Kausar", 3],
+ 34 |     109: ["Al-Kafirun", 6], 110: ["An-Nasr", 3], 111: ["Al-Lahab", 5], 112: ["Al-Ikhlas", 4],
+ 35 |     113: ["Al-Falaq", 5], 114: ["An-Nas", 6]
+ 36 | }
+ 37 | 
+ 38 | def hitung_proyeksi(nomor_surat_awal):
+ 39 |     """
+ 40 |     Menghitung dan menampilkan Proyeksi Surat Al-Qur'an.
+ 41 |     
+ 42 |     Aturan Modulo: Jika Jml Ayat > 114, gunakan ((Jml Ayat - 1) % 114) + 1.
+ 43 |     Aturan Berhenti: Jika Nomor Surat (N) sudah pernah muncul (K < N).
+ 44 |     """
+ 45 |     
+ 46 |     # 2. Inisialisasi
+ 47 |     proyeksi_ke = 1
+ 48 |     nomor_surat_saat_ini = nomor_surat_awal
+ 49 |     history_nomor_surat = set()
+ 50 |     hasil_proyeksi = []
+ 51 | 
+ 52 |     # 3. Looping Proyeksi
+ 53 |     while nomor_surat_saat_ini not in history_nomor_surat:
+ 54 |         
+ 55 |         # Ambil data surat
+ 56 |         if nomor_surat_saat_ini not in SURAT_DATA:
+ 57 |             # Seharusnya tidak terjadi jika input valid
+ 58 |             hasil_proyeksi.append([proyeksi_ke, nomor_surat_saat_ini, "TIDAK DITEMUKAN", "-"])
+ 59 |             break
+ 60 |             
+ 61 |         nama_surat, jumlah_ayat = SURAT_DATA[nomor_surat_saat_ini]
+ 62 |         history_nomor_surat.add(nomor_surat_saat_ini)
+ 63 |         
+ 64 |         # Simpan hasil iterasi saat ini
+ 65 |         hasil_proyeksi.append([proyeksi_ke, nomor_surat_saat_ini, nama_surat, jumlah_ayat])
+ 66 |         
+ 67 |         # Tentukan Nomor Surat berikutnya (dari Jumlah Ayat)
+ 68 |         next_nomor_surat_raw = jumlah_ayat
+ 69 |         
+ 70 |         # Terapkan Aturan Modulo 114
+ 71 |         if next_nomor_surat_raw > 114:
+ 72 |             next_nomor_surat = ((next_nomor_surat_raw - 1) % 114) + 1
+ 73 |             # Keterangan untuk tampilan
+ 74 |             keterangan_modulo = f"({next_nomor_surat_raw} > 114, Modulo {next_nomor_surat})"
+ 75 |         else:
+ 76 |             next_nomor_surat = next_nomor_surat_raw
+ 77 |             keterangan_modulo = f"({next_nomor_surat_raw})"
+ 78 |             
+ 79 |         # Pindah ke iterasi berikutnya
+ 80 |         nomor_surat_saat_ini = next_nomor_surat
+ 81 |         proyeksi_ke += 1
+ 82 | 
+ 83 |     # Tambahkan baris penutup yang memicu perulangan
+ 84 |     # Nomor Surat saat ini adalah yang sudah ada di history (titik henti)
+ 85 |     surat_ulang = SURAT_DATA.get(nomor_surat_saat_ini, ["Surat Tidak Ditemukan", "-"])
+ 86 |     hasil_proyeksi.append([proyeksi_ke, nomor_surat_saat_ini, surat_ulang[0], "STOP"])
+ 87 |     
+ 88 |     # Cari di proyeksi ke berapa perulangan itu terjadi
+ 89 |     indeks_ulang = [i for i, row in enumerate(hasil_proyeksi) if row[1] == nomor_surat_saat_ini]
+ 90 |     
+ 91 |     # 4. Menampilkan Hasil Proyeksi
+ 92 |     tampilkan_output(nomor_surat_awal, hasil_proyeksi, indeks_ulang)
+ 93 | 
+ 94 | def tampilkan_output(nomor_surat_awal, hasil_proyeksi, indeks_ulang):
+ 95 |     """Menampilkan hasil proyeksi dalam format minimalis."""
+ 96 |     
+ 97 |     # A. Header Sederhana
+ 98 |     print("=" * 35)
+ 99 |     print("📚 KAJIAN TAFSIR LUQMAN 📚")
+100 |     print("       Majelis Ainurrahman")
+101 |     print("-" * 35)
+102 |     print("## 🎯 Proyeksi Surat Al Quran")
+103 |     print(f"Surat Awal: {nomor_surat_awal} - {SURAT_DATA[nomor_surat_awal][0]} ({SURAT_DATA[nomor_surat_awal][1]} Ayat)")
+104 |     print("-" * 35)
+105 |     
+106 |     # B. Tabel Minimalis
+107 |     print("{:<3} {:<6} {:<15} {:<5}".format("No", "Surat", "Nama", "Ayat"))
+108 |     print("-" * 35)
+109 |     
+110 |     for i, row in enumerate(hasil_proyeksi):
+111 |         # row: [proyeksi_ke, nomor_surat, nama_surat, jumlah_ayat/STOP]
+112 |         
+113 |         penanda = ""
+114 |         # Tandai baris penghentian
+115 |         if row[3] == "STOP":
+116 |              penanda = f"  <-- BERHENTI (Ulang ke Proyeksi {indeks_ulang[0] + 1})"
+117 |         
+118 |         print("{:<3} {:<6} {:<15} {:<5}{}".format(
+119 |             row[0],
+120 |             row[1],
+121 |             row[2][:14] + '..' if len(row[2]) > 15 else row[2],
+122 |             row[3] if row[3] != 'STOP' else "-",
+123 |             penanda
+124 |         ))
+125 |         
+126 |         # Tambahkan pemisah visual setelah baris terakhir sebelum STOP
+127 |         if i == len(hasil_proyeksi) - 2:
+128 |             print("-" * 35)
+129 | 
+130 | 
+131 |     # C. Keterangan
+132 |     print("=" * 35)
+133 |     print(f"Total Proyeksi: {len(hasil_proyeksi) - 1} langkah.")
+134 |     print("Perulangan terjadi pada Nomor Surat:", nomor_surat_awal if len(indeks_ulang) <= 1 else hasil_proyeksi[indeks_ulang[0]][1])
+135 |     print("-" * 35)
+136 |     # print("CATATAN: Jika Jml Ayat > 114, hasil diputar kembali (Modulo 114).")
+137 | 
+138 | 
+139 | # --- 5. User Input dan Eksekusi ---
+140 | 
+141 | def main():
+142 |     """Fungsi utama untuk mengambil input dari pengguna."""
+143 |     while True:
+144 |         try:
+145 |             input_surat = input("Masukkan Nomor Surat Awal (1-114): ")
+146 |             nomor_surat = int(input_surat)
+147 |             
+148 |             if 1 <= nomor_surat <= 114:
+149 |                 print("\nMenghitung proyeksi...")
+150 |                 hitung_proyeksi(nomor_surat)
+151 |                 break
+152 |             else:
+153 |                 print("⚠️ Nomor Surat harus antara 1 sampai 114.")
+154 |         except ValueError:
+155 |             print("⚠️ Input tidak valid. Harap masukkan angka.")
+156 |         except KeyboardInterrupt:
+157 |             print("\nProgram dihentikan.")
+158 |             break
+159 | 
+160 | # Jalankan program
+161 | if __name__ == "__main__":
+162 |     main()
+
+================================================================================
+
+[3/10] FILE: SegitigaStrAbjad-NilaiHV.py
+ENCODING: utf-8 | LINES: 194
+--------------------------------------------------------------------------------
+  1 | # Urutan dasar U (untuk puncak = 1)
+  2 | U = [
+  3 |     1, 2, 14, 3, 15, 26, 4, 16, 27, 37, 5, 17, 28, 38, 47, 6, 18, 29, 39, 48, 56, 
+  4 |     7, 19, 30, 40, 49, 57, 64, 8, 20, 31, 41, 50, 58, 65, 71, 9, 21, 32, 42, 51, 
+  5 |     59, 66, 72, 77, 10, 22, 33, 43, 52, 60, 67, 73, 78, 82, 11, 23, 34, 44, 53, 
+  6 |     61, 68, 74, 79, 83, 86, 12, 24, 35, 45, 54, 62, 69, 75, 80, 84, 87, 89, 13, 
+  7 |     25, 36, 46, 55, 63, 70, 76, 81, 85, 88, 90, 91
+  8 | ]
+  9 | 
+ 10 | def buat_segitiga(puncak):
+ 11 |     """Membuat segitiga berdasarkan nilai puncak"""
+ 12 |     if puncak < 1 or puncak > 91:
+ 13 |         return None
+ 14 |     
+ 15 |     try:
+ 16 |         idx = U.index(puncak)
+ 17 |     except ValueError:
+ 18 |         return None
+ 19 |     
+ 20 |     S = U[idx:] + U[:idx]
+ 21 |     segitiga = []
+ 22 |     pos = 0
+ 23 |     for baris in range(1, 14):
+ 24 |         bilangan_baris = []
+ 25 |         for k in range(baris):
+ 26 |             bilangan_baris.append(S[pos])
+ 27 |             pos += 1
+ 28 |         segitiga.append(bilangan_baris)
+ 29 |     
+ 30 |     return segitiga
+ 31 | 
+ 32 | def ekstrak_H(segitiga):
+ 33 |     """Mengekstrak nilai H (diagonal utama)"""
+ 34 |     if segitiga is None:
+ 35 |         return []
+ 36 |     
+ 37 |     H = []
+ 38 |     # Ambil 7 elemen diagonal: baris i, kolom i (dengan penyesuaian)
+ 39 |     for i in range(7):
+ 40 |         if i < len(segitiga) and i < len(segitiga[i]):
+ 41 |             H.append(segitiga[i][0])  # Kolom pertama setiap baris
+ 42 |         else:
+ 43 |             break
+ 44 |     
+ 45 |     return H
+ 46 | 
+ 47 | def ekstrak_V(segitiga):
+ 48 |     """Mengekstrak nilai V (baris tertentu berdasarkan puncak)"""
+ 49 |     if segitiga is None:
+ 50 |         return []
+ 51 |     
+ 52 |     puncak = segitiga[0][0]
+ 53 |     
+ 54 |     # Tentukan baris V berdasarkan puncak
+ 55 |     if puncak in [1, 2]:
+ 56 |         baris_V = 6  # Baris ke-7
+ 57 |     elif puncak == 4:
+ 58 |         baris_V = 10  # Baris ke-11
+ 59 |     else:
+ 60 |         # Untuk puncak lain, gunakan pola: baris = (puncak % 7) + 6
+ 61 |         baris_V = (puncak % 7) + 5
+ 62 |         if baris_V >= len(segitiga):
+ 63 |             baris_V = 6  # Default ke baris 7 jika melebihi
+ 64 |     
+ 65 |     if baris_V < len(segitiga):
+ 66 |         return segitiga[baris_V]
+ 67 |     else:
+ 68 |         return []
+ 69 | 
+ 70 | def tampilkan_segitiga_dengan_H_V(segitiga, H, V):
+ 71 |     """Menampilkan segitiga dengan penanda H dan V"""
+ 72 |     if segitiga is None:
+ 73 |         return
+ 74 |     
+ 75 |     print(f"\n=== SEGITIGA DENGAN PUNCAK {segitiga[0][0]} ===")
+ 76 |     
+ 77 |     # Cari posisi baris V
+ 78 |     puncak = segitiga[0][0]
+ 79 |     if puncak in [1, 2]:
+ 80 |         baris_V = 6
+ 81 |     elif puncak == 4:
+ 82 |         baris_V = 10
+ 83 |     else:
+ 84 |         baris_V = (puncak % 7) + 5
+ 85 |         if baris_V >= len(segitiga):
+ 86 |             baris_V = 6
+ 87 |     
+ 88 |     for i, baris in enumerate(segitiga):
+ 89 |         spasi = "  " * (13 - i)
+ 90 |         print(spasi, end="")
+ 91 |         
+ 92 |         for j, bilangan in enumerate(baris):
+ 93 |             # Tandai nilai H (diagonal kiri)
+ 94 |             if j == 0 and i < 7 and bilangan in H:
+ 95 |                 print(f"\033[91m{bilangan:2}\033[0m ", end="")  # Merah
+ 96 |             # Tandai nilai V (seluruh baris)
+ 97 |             elif i == baris_V and bilangan in V:
+ 98 |                 print(f"\033[94m{bilangan:2}\033[0m ", end="")  # Biru
+ 99 |             else:
+100 |                 print(f"{bilangan:2} ", end="")
+101 |         print()
+102 |     
+103 |     print("\nKeterangan:")
+104 |     print("\033[91mMerah\033[0m = Nilai H")
+105 |     print("\033[94mBiru\033[0m  = Nilai V")
+106 | 
+107 | def simpan_ke_tsv(H, V, nama_file):
+108 |     """Menyimpan H dan V ke file TSV"""
+109 |     try:
+110 |         with open(nama_file, 'w', encoding='utf-8') as file:
+111 |             file.write("Tipe\tNilai1\tNilai2\tNilai3\tNilai4\tNilai5\tNilai6\tNilai7\n")
+112 |             
+113 |             # Tulis H
+114 |             h_line = "H"
+115 |             for nilai in H:
+116 |                 h_line += f"\t{nilai}"
+117 |             # Tambah tab kosong jika kurang dari 7 elemen
+118 |             for _ in range(7 - len(H)):
+119 |                 h_line += "\t"
+120 |             file.write(h_line + "\n")
+121 |             
+122 |             # Tulis V
+123 |             v_line = "V"
+124 |             for nilai in V:
+125 |                 v_line += f"\t{nilai}"
+126 |             # Tambah tab kosong jika kurang dari 7 elemen
+127 |             for _ in range(7 - len(V)):
+128 |                 v_line += "\t"
+129 |             file.write(v_line + "\n")
+130 |         
+131 |         return True
+132 |     except Exception as e:
+133 |         print(f"Error saat menyimpan file: {e}")
+134 |         return False
+135 | 
+136 | def main():
+137 |     print("=" * 60)
+138 |     print("     PROGRAM EKSTRAKSI NILAI H DAN V")
+139 |     print("=" * 60)
+140 |     
+141 |     while True:
+142 |         try:
+143 |             # Input nilai puncak
+144 |             puncak = int(input("\nMasukkan nilai puncak (1-91): "))
+145 |             
+146 |             # Buat segitiga
+147 |             segitiga = buat_segitiga(puncak)
+148 |             
+149 |             if segitiga is None:
+150 |                 print("Error: Nilai puncak harus antara 1 dan 91")
+151 |                 continue
+152 |             
+153 |             # Ekstrak H dan V
+154 |             H = ekstrak_H(segitiga)
+155 |             V = ekstrak_V(segitiga)
+156 |             
+157 |             # Tampilkan hasil
+158 |             print(f"\nHasil Ekstraksi untuk Puncak = {puncak}:")
+159 |             print(f"Nilai H: {H}")
+160 |             print(f"Nilai V: {V}")
+161 |             
+162 |             # Tampilkan segitiga dengan penanda
+163 |             tampilkan_segitiga_dengan_H_V(segitiga, H, V)
+164 |             
+165 |             # Tanya apakah ingin menyimpan ke file
+166 |             simpan = input("\nApakah ingin menyimpan H dan V ke file TSV? (y/n): ").lower()
+167 |             if simpan in ['y', 'ya', 'yes']:
+168 |                 nama_file = input("Masukkan nama file (tanpa ekstensi): ").strip()
+169 |                 if not nama_file:
+170 |                     nama_file = f"H_V_puncak_{puncak}"
+171 |                 
+172 |                 if not nama_file.endswith('.tsv'):
+173 |                     nama_file += '.tsv'
+174 |                 
+175 |                 if simpan_ke_tsv(H, V, nama_file):
+176 |                     print(f"✓ Nilai H dan V berhasil disimpan ke '{nama_file}'")
+177 |                 else:
+178 |                     print("✗ Gagal menyimpan file")
+179 |             
+180 |             # Tanya apakah ingin melanjutkan
+181 |             lanjut = input("\nApakah ingin menganalisis puncak lain? (y/n): ").lower()
+182 |             if lanjut not in ['y', 'ya', 'yes']:
+183 |                 print("Terima kasih telah menggunakan program ini!")
+184 |                 break
+185 |                 
+186 |         except ValueError:
+187 |             print("Error: Masukkan angka yang valid!")
+188 |         except KeyboardInterrupt:
+189 |             print("\n\nProgram dihentikan oleh pengguna")
+190 |             break
+191 | 
+192 | if __name__ == "__main__":
+193 |     main()
+194 |     
+
+================================================================================
+
+[4/10] FILE: SegitigaStrAbjad.py
+ENCODING: utf-8 | LINES: 116
+--------------------------------------------------------------------------------
+  1 | # Urutan dasar U (untuk puncak = 1)
+  2 | U = [
+  3 |     1, 2, 14, 3, 15, 26, 4, 16, 27, 37, 5, 17, 28, 38, 47, 6, 18, 29, 39, 48, 56, 
+  4 |     7, 19, 30, 40, 49, 57, 64, 8, 20, 31, 41, 50, 58, 65, 71, 9, 21, 32, 42, 51, 
+  5 |     59, 66, 72, 77, 10, 22, 33, 43, 52, 60, 67, 73, 78, 82, 11, 23, 34, 44, 53, 
+  6 |     61, 68, 74, 79, 83, 86, 12, 24, 35, 45, 54, 62, 69, 75, 80, 84, 87, 89, 13, 
+  7 |     25, 36, 46, 55, 63, 70, 76, 81, 85, 88, 90, 91
+  8 | ]
+  9 | 
+ 10 | def buat_segitiga(puncak):
+ 11 |     # Validasi input
+ 12 |     if puncak < 1 or puncak > 91:
+ 13 |         print("Error: Nilai puncak harus antara 1 dan 91")
+ 14 |         return None
+ 15 |     
+ 16 |     # Cari indeks puncak di U
+ 17 |     try:
+ 18 |         idx = U.index(puncak)
+ 19 |     except ValueError:
+ 20 |         print("Error: Nilai puncak tidak valid")
+ 21 |         return None
+ 22 |     
+ 23 |     # Buat urutan siklik
+ 24 |     S = U[idx:] + U[:idx]
+ 25 |     
+ 26 |     # Isi segitiga
+ 27 |     segitiga = []
+ 28 |     pos = 0
+ 29 |     for baris in range(1, 14):
+ 30 |         bilangan_baris = []
+ 31 |         for k in range(baris):
+ 32 |             bilangan_baris.append(S[pos])
+ 33 |             pos += 1
+ 34 |         segitiga.append(bilangan_baris)
+ 35 |     
+ 36 |     return segitiga
+ 37 | 
+ 38 | def tampilkan_segitiga(segitiga):
+ 39 |     """Menampilkan segitiga dengan format rapi di layar"""
+ 40 |     if segitiga is None:
+ 41 |         return
+ 42 |     
+ 43 |     print(f"\n=== SEGITIGA DENGAN PUNCAK {segitiga[0][0]} ===")
+ 44 |     for i, baris in enumerate(segitiga):
+ 45 |         # Hitung spasi untuk perataan tengah
+ 46 |         spasi = "  " * (13 - i)
+ 47 |         print(spasi, end="")
+ 48 |         for bilangan in baris:
+ 49 |             print(f"{bilangan:2} ", end="")
+ 50 |         print()
+ 51 | 
+ 52 | def simpan_ke_tsv(segitiga, nama_file):
+ 53 |     """Menyimpan segitiga ke file TSV"""
+ 54 |     if segitiga is None:
+ 55 |         return False
+ 56 |     
+ 57 |     try:
+ 58 |         with open(nama_file, 'w', encoding='utf-8') as file:
+ 59 |             for baris in segitiga:
+ 60 |                 # Konversi setiap bilangan ke string dan gabungkan dengan tab
+ 61 |                 line = '\t'.join(map(str, baris))
+ 62 |                 file.write(line + '\n')
+ 63 |         return True
+ 64 |     except Exception as e:
+ 65 |         print(f"Error saat menyimpan file: {e}")
+ 66 |         return False
+ 67 | 
+ 68 | def main():
+ 69 |     print("=" * 50)
+ 70 |     print("     PROGRAM SEGITIGA POLA BILANGAN 1-91")
+ 71 |     print("=" * 50)
+ 72 |     
+ 73 |     while True:
+ 74 |         try:
+ 75 |             # Input nilai puncak
+ 76 |             puncak = int(input("\nMasukkan nilai puncak (1-91): "))
+ 77 |             
+ 78 |             # Buat segitiga
+ 79 |             segitiga = buat_segitiga(puncak)
+ 80 |             
+ 81 |             if segitiga is None:
+ 82 |                 continue
+ 83 |             
+ 84 |             # Tampilkan di layar
+ 85 |             tampilkan_segitiga(segitiga)
+ 86 |             
+ 87 |             # Tanya apakah ingin menyimpan ke file
+ 88 |             simpan = input("\nApakah ingin menyimpan ke file TSV? (y/n): ").lower()
+ 89 |             if simpan in ['y', 'ya', 'yes']:
+ 90 |                 nama_file = input("Masukkan nama file (tanpa ekstensi): ").strip()
+ 91 |                 if not nama_file:
+ 92 |                     nama_file = f"segitiga_puncak_{puncak}"
+ 93 |                 
+ 94 |                 if not nama_file.endswith('.tsv'):
+ 95 |                     nama_file += '.tsv'
+ 96 |                 
+ 97 |                 if simpan_ke_tsv(segitiga, nama_file):
+ 98 |                     print(f"✓ Segitiga berhasil disimpan ke '{nama_file}'")
+ 99 |                 else:
+100 |                     print("✗ Gagal menyimpan file")
+101 |             
+102 |             # Tanya apakah ingin melanjutkan
+103 |             lanjut = input("\nApakah ingin membuat segitiga lagi? (y/n): ").lower()
+104 |             if lanjut not in ['y', 'ya', 'yes']:
+105 |                 print("Terima kasih telah menggunakan program ini!")
+106 |                 break
+107 |                 
+108 |         except ValueError:
+109 |             print("Error: Masukkan angka yang valid!")
+110 |         except KeyboardInterrupt:
+111 |             print("\n\nProgram dihentikan oleh pengguna")
+112 |             break
+113 | 
+114 | if __name__ == "__main__":
+115 |     main()
+116 |     
+
+================================================================================
+
+[5/10] FILE: SegitigaWanita-R1.py
+ENCODING: utf-8 | LINES: 414
+--------------------------------------------------------------------------------
+  1 | import csv
+  2 | from datetime import datetime
+  3 | 
+  4 | # --- Data Konstan ---
+  5 | # Urutan dasar U (untuk puncak = 1)
+  6 | U = [
+  7 |     1, 2, 14, 3, 15, 26, 4, 16, 27, 37, 5, 17, 28, 38, 47, 6, 18, 29, 39, 48, 56, 
+  8 |     7, 19, 30, 40, 49, 57, 64, 8, 20, 31, 41, 50, 58, 65, 71, 9, 21, 32, 42, 51, 
+  9 |     59, 66, 72, 77, 10, 22, 33, 43, 52, 60, 67, 73, 78, 82, 11, 23, 34, 44, 53, 
+ 10 |     61, 68, 74, 79, 83, 86, 12, 24, 35, 45, 54, 62, 69, 75, 80, 84, 87, 89, 13, 
+ 11 |     25, 36, 46, 55, 63, 70, 76, 81, 85, 88, 90, 91
+ 12 | ]
+ 13 | 
+ 14 | # Tabel HA -> AB (Angka Bawah) - SAMA untuk kedua jenis
+ 15 | HA_TO_AB = {
+ 16 |     1: 1, 2: 2, 3: 23, 4: 32, 5: 3, 6: 24, 7: 33, 8: 4, 9: 25,
+ 17 |     10: 5, 11: 26, 12: 6, 13: 27, 14: 7, 15: 28, 16: 8, 17: 29,
+ 18 |     18: 9, 19: 30, 20: 10, 21: 31, 22: 11, 23: 12, 24: 13,
+ 19 |     25: 14, 26: 15, 27: 16, 28: 17, 29: 18, 30: 19, 31: 20,
+ 20 |     32: 21, 33: 22
+ 21 | }
+ 22 | # --- END Data Konstan ---
+ 23 | 
+ 24 | def buat_segitiga(puncak):
+ 25 |     """Membuat segitiga berdasarkan nilai puncak"""
+ 26 |     if puncak < 1 or puncak > 91:
+ 27 |         return None
+ 28 |     
+ 29 |     try:
+ 30 |         idx = U.index(puncak)
+ 31 |     except ValueError:
+ 32 |         return None
+ 33 |     
+ 34 |     S = U[idx:] + U[:idx]
+ 35 |     segitiga = []
+ 36 |     pos = 0
+ 37 |     for baris in range(1, 14):
+ 38 |         bilangan_baris = []
+ 39 |         for k in range(baris):
+ 40 |             bilangan_baris.append(S[pos])
+ 41 |             pos += 1
+ 42 |         segitiga.append(bilangan_baris)
+ 43 |     
+ 44 |     return segitiga
+ 45 | 
+ 46 | def ekstrak_H_dari_segitiga(segitiga):
+ 47 |     """Mengekstrak 7 nilai H dari segitiga (diagonal)"""
+ 48 |     if segitiga is None:
+ 49 |         return []
+ 50 |     
+ 51 |     H = []
+ 52 |     posisi_H = [(0,0), (2,1), (4,2), (6,3), (8,4), (10,5), (12,6)]
+ 53 |     
+ 54 |     for baris_idx, kolom_idx in posisi_H:
+ 55 |         if baris_idx < len(segitiga) and kolom_idx < len(segitiga[baris_idx]):
+ 56 |             H.append(segitiga[baris_idx][kolom_idx])
+ 57 |         else:
+ 58 |             H.append(None)
+ 59 |     
+ 60 |     return H
+ 61 | 
+ 62 | def ekstrak_V_dari_segitiga(segitiga):
+ 63 |     """Mengekstrak 7 nilai V dari segitiga (baris 7)"""
+ 64 |     if segitiga is None or len(segitiga) <= 6:
+ 65 |         return []
+ 66 |     
+ 67 |     return segitiga[6][:7]  # 7 elemen pertama baris ke-7
+ 68 | 
+ 69 | # --- Fungsi Ekstraksi Baru untuk Puncak > 33 ---
+ 70 | def dapatkan_AB_dari_puncak(puncak):
+ 71 |     """Menghitung AB berdasarkan HA siklus (berlaku untuk puncak 1-91)"""
+ 72 |     if puncak < 1 or puncak > 91:
+ 73 |         return None
+ 74 |     HA_siklus = (puncak - 1) % 33 + 1
+ 75 |     return HA_TO_AB.get(HA_siklus)
+ 76 | 
+ 77 | # --- Fungsi Baru untuk Pilihan 1 ---
+ 78 | def cetak_pola_segitiga_1_33():
+ 79 |     """Mencetak pola segitiga untuk puncak 1-33 ke file CSV tanpa menampilkan di layar"""
+ 80 |     filename = f"SegitigaWanita_Pola_1_33_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+ 81 |     
+ 82 |     with open(filename, 'w', newline='', encoding='utf-8') as csvfile:
+ 83 |         writer = csv.writer(csvfile)
+ 84 |         
+ 85 |         for puncak in range(1, 34):
+ 86 |             segitiga = buat_segitiga(puncak)
+ 87 |             if segitiga:
+ 88 |                 writer.writerow([f"Pola Segitiga - Puncak {puncak}"])
+ 89 |                 for baris in segitiga:
+ 90 |                     writer.writerow(baris)
+ 91 |                 writer.writerow([]) # Baris kosong antar segitiga
+ 92 |     
+ 93 |     print(f"\n💾 Pola segitiga untuk puncak 1-33 telah disimpan ke '{filename}'")
+ 94 | 
+ 95 | # --- Fungsi Baru untuk Pilihan 2 ---
+ 96 | def cetak_tabel_nilai_huruf_angka():
+ 97 |     """Mencetak tabel nilai H dan V untuk puncak 1-33 ke file CSV"""
+ 98 |     filename = f"SegitigaWanita_Tabel_Nilai_1_33_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+ 99 |     
+100 |     with open(filename, 'w', newline='', encoding='utf-8') as csvfile:
+101 |         writer = csv.writer(csvfile)
+102 |         
+103 |         # Tabel SegitigaWanitaHV
+104 |         writer.writerow(["Tabel Nilai Segitiga Wanita Horizontal-Vertikal"])
+105 |         writer.writerow(["Nilai Puncak","H1","H2","H3","H4","H5","H6","H7","V1","V2","V3","V4","V5","V6","V7"])
+106 |         for puncak in range(1, 34):
+107 |             segitiga_HA = buat_segitiga(puncak)
+108 |             H = ekstrak_H_dari_segitiga(segitiga_HA)
+109 |             AB = dapatkan_AB_dari_puncak(puncak)
+110 |             segitiga_AB = buat_segitiga(AB)
+111 |             V = ekstrak_V_dari_segitiga(segitiga_AB)
+112 |             writer.writerow([puncak] + H + V)
+113 |         
+114 |         writer.writerow([])
+115 |         writer.writerow(["HA","H1","H2","H3","H4","H5","H6","H7"])
+116 |         writer.writerow(["AB","V1","V2","V3","V4","V5","V6","V7"])
+117 |         writer.writerow([])
+118 |         
+119 |         # Tabel SegitigaWanitaVH
+120 |         writer.writerow(["Tabel Nilai Segitiga Wanita Vertikal-Horizontal"])
+121 |         writer.writerow(["Nilai Puncak","V1","V2","V3","V4","V5","V6","V7","H1","H2","H3","H4","H5","H6","H7"])
+122 |         for puncak in range(1, 34):
+123 |             segitiga_HA = buat_segitiga(puncak)
+124 |             V = ekstrak_V_dari_segitiga(segitiga_HA)
+125 |             AB = dapatkan_AB_dari_puncak(puncak)
+126 |             segitiga_AB = buat_segitiga(AB)
+127 |             H = ekstrak_H_dari_segitiga(segitiga_AB)
+128 |             writer.writerow([puncak] + V + H)
+129 |         
+130 |         writer.writerow([])
+131 |         writer.writerow(["HA","V1","V2","V3","V4","V5","V6","V7"])
+132 |         writer.writerow(["AB","H1","H2","H3","H4","H5","H6","H7"])
+133 |         
+134 |     print(f"\n💾 Tabel nilai untuk puncak 1-33 telah disimpan ke '{filename}'")
+135 | 
+136 | 
+137 | def tampilkan_segitigaWanitaHV(puncak):
+138 |     """Menampilkan SegitigaWanitaHV: H dari HA, V dari AB (dengan siklus)"""
+139 |     # Segitiga HA (sumber H)
+140 |     segitiga_HA = buat_segitiga(puncak)
+141 |     H = ekstrak_H_dari_segitiga(segitiga_HA)
+142 |     
+143 |     # Segitiga AB (sumber V) - Gunakan logika siklus
+144 |     AB = dapatkan_AB_dari_puncak(puncak)
+145 |     if AB is not None:
+146 |         segitiga_AB = buat_segitiga(AB)
+147 |         V = ekstrak_V_dari_segitiga(segitiga_AB)
+148 |     else:
+149 |         V = []
+150 |         AB = None
+151 |     
+152 |     print(f"\n{' SEGITIGA WANITA HV - PUNCAK ' + str(puncak) + ' ':=^70}")
+153 |     print("✨ Pola: H dari Segitiga HA, V dari Segitiga AB (siklus)")
+154 |     
+155 |     # 1. Segitiga HA (sumber H) - H berwarna merah
+156 |     print(f"\n1. SEGITIGA PUNCAK {puncak} (HA - Sumber H):")
+157 |     print("   Merah = Posisi H1-H7")
+158 |     
+159 |     for i, baris in enumerate(segitiga_HA):
+160 |         spasi = "  " * (13 - i)
+161 |         print(spasi, end="")
+162 |         
+163 |         for j, bilangan in enumerate(baris):
+164 |             if (i, j) in [(0,0), (2,1), (4,2), (6,3), (8,4), (10,5), (12,6)]:
+165 |                 print(f"\033[91m{bilangan:2}\033[0m ", end="")  # Merah untuk H
+166 |             else:
+167 |                 print(f"{bilangan:2} ", end="")
+168 |         print()
+169 |     
+170 |     # 2. Segitiga AB (sumber V) - baris 7 berwarna biru
+171 |     if segitiga_AB:
+172 |         print(f"\n2. SEGITIGA PUNCAK {AB} (AB - Sumber V):")
+173 |         print("   Biru = Baris 7 (Sumber Nilai V)")
+174 |         
+175 |         for i, baris in enumerate(segitiga_AB):
+176 |             spasi = "  " * (13 - i)
+177 |             print(spasi, end="")
+178 |             
+179 |             for j, bilangan in enumerate(baris):
+180 |                 if i == 6:  # Baris ke-7
+181 |                     print(f"\033[94m{bilangan:2}\033[0m ", end="")  # Biru
+182 |                 else:
+183 |                     print(f"{bilangan:2} ", end="")
+184 |             if j == len(baris) - 1: # Tambah newline di akhir baris
+185 |                 print()
+186 |         
+187 |         print(f"\n🔗 Hubungan: H dari segitiga {puncak}, V dari Baris 7 segitiga {AB}")
+188 |     
+189 |     return H, V
+190 | 
+191 | def tampilkan_segitigaWanitaVH(puncak):
+192 |     """Menampilkan SegitigaWanitaVH: V dari HA, H dari AB (dengan siklus)"""
+193 |     # Segitiga HA (sumber V)
+194 |     segitiga_HA = buat_segitiga(puncak)
+195 |     V = ekstrak_V_dari_segitiga(segitiga_HA)
+196 |     
+197 |     # Segitiga AB (sumber H) - Gunakan logika siklus
+198 |     AB = dapatkan_AB_dari_puncak(puncak)
+199 |     if AB is not None:
+200 |         segitiga_AB = buat_segitiga(AB)
+201 |         H = ekstrak_H_dari_segitiga(segitiga_AB)
+202 |     else:
+203 |         H = []
+204 |         AB = None
+205 |     
+206 |     print(f"\n{' SEGITIGA WANITA VH - PUNCAK ' + str(puncak) + ' ':=^70}")
+207 |     print("✨ Pola: V dari Segitiga HA, H dari Segitiga AB (siklus)")
+208 |     
+209 |     # 1. Segitiga HA (sumber V) - baris 7 berwarna biru
+210 |     print(f"\n1. SEGITIGA PUNCAK {puncak} (HA - Sumber V):")
+211 |     print("   Biru = Baris 7 (Sumber Nilai V)")
+212 |     
+213 |     for i, baris in enumerate(segitiga_HA):
+214 |         spasi = "  " * (13 - i)
+215 |         print(spasi, end="")
+216 |         
+217 |         for j, bilangan in enumerate(baris):
+218 |             if i == 6:  # Baris ke-7
+219 |                 print(f"\033[94m{bilangan:2}\033[0m ", end="")  # Biru
+220 |             else:
+221 |                 print(f"{bilangan:2} ", end="")
+222 |             if j == len(baris) - 1: # Tambah newline di akhir baris
+223 |                 print()
+224 |     
+225 |     # 2. Segitiga AB (sumber H) - H berwarna merah
+226 |     if segitiga_AB:
+227 |         print(f"\n2. SEGITIGA PUNCAK {AB} (AB - Sumber H):")
+228 |         print("   Merah = Posisi H1-H7")
+229 |         
+230 |         for i, baris in enumerate(segitiga_AB):
+231 |             spasi = "  " * (13 - i)
+232 |             print(spasi, end="")
+233 |             
+234 |             for j, bilangan in enumerate(baris):
+235 |                 if (i, j) in [(0,0), (2,1), (4,2), (6,3), (8,4), (10,5), (12,6)]:
+236 |                     print(f"\033[91m{bilangan:2}\033[0m ", end="")  # Merah untuk H
+237 |                 else:
+238 |                     print(f"{bilangan:2} ", end="")
+239 |             if j == len(baris) - 1: # Tambah newline di akhir baris
+240 |                 print()
+241 |         
+242 |         print(f"\n🔗 Hubungan: V dari segitiga {puncak}, H dari segitiga {AB}")
+243 |     
+244 |     return H, V
+245 | 
+246 | def tampilkan_perbandingan_kedua_jenis(puncak):
+247 |     """Menampilkan perbandingan kedua jenis segitiga"""
+248 |     print(f"\n{' PERBANDINGAN DUA JENIS SEGITIGA ':=^70}")
+249 |     
+250 |     # SegitigaWanitaHV
+251 |     H_hv, V_hv = tampilkan_segitigaWanitaHV(puncak)
+252 |     
+253 |     print(f"\n{'='*70}")
+254 |     
+255 |     # SegitigaWanitaVH  
+256 |     H_vh, V_vh = tampilkan_segitigaWanitaVH(puncak)
+257 |     
+258 |     # Tabel perbandingan (dimodifikasi sesuai permintaan)
+259 |     print(f"\n{' TABEL NILAI H DAN V ':=^50}")
+260 |     print(f"Untuk Puncak {puncak}:")
+261 | 
+262 |     print("\nSegitigaWanitaHV")
+263 |     print("┌──────┬─────┬─────┬─────┬─────┬─────┬─────┬─────┐")
+264 |     print("│ Nilai│ H1  │ H2  │ H3  │ H4  │ H5  │ H6  │ H7  │")
+265 |     print("├──────┼─────┼─────┼─────┼─────┼─────┼─────┼─────┤")
+266 |     print("│      │", end="")
+267 |     for h in H_hv:
+268 |         print(f"  {h:2} │", end="")
+269 |     print()
+270 |     print("└──────┴─────┴─────┴─────┴─────┴─────┴─────┴─────┘")
+271 | 
+272 |     print("\n┌──────┬─────┬─────┬─────┬─────┬─────┬─────┬─────┐")
+273 |     print("│ Nilai│ V1  │ V2  │ V3  │ V4  │ V5  │ V6  │ V7  │")
+274 |     print("├──────┼─────┼─────┼─────┼─────┼─────┼─────┼─────┤")
+275 |     print("│      │", end="")
+276 |     for v in V_hv:
+277 |         print(f"  {v:2} │", end="")
+278 |     print()
+279 |     print("└──────┴─────┴─────┴─────┴─────┴─────┴─────┴─────┘")
+280 | 
+281 | 
+282 |     print("\nSegitigaWanitaVH")
+283 |     print("┌──────┬─────┬─────┬─────┬─────┬─────┬─────┬─────┐")
+284 |     print("│ Nilai│ V1  │ V2  │ V3  │ V4  │ V5  │ V6  │ V7  │")
+285 |     print("├──────┼─────┼─────┼─────┼─────┼─────┼─────┼─────┤")
+286 |     print("│      │", end="")
+287 |     for v in V_vh:
+288 |         print(f"  {v:2} │", end="")
+289 |     print()
+290 |     print("└──────┴─────┴─────┴─────┴─────┴─────┴─────┴─────┘")
+291 | 
+292 |     print("\n┌──────┬─────┬─────┬─────┬─────┬─────┬─────┬─────┐")
+293 |     print("│ Nilai│ H1  │ H2  │ H3  │ H4  │ H5  │ H6  │ H7  │")
+294 |     print("├──────┼─────┼─────┼─────┼─────┼─────┼─────┼─────┤")
+295 |     print("│      │", end="")
+296 |     for h in H_vh:
+297 |         print(f"  {h:2} │", end="")
+298 |     print()
+299 |     print("└──────┴─────┴─────┴─────┴─────┴─────┴─────┴─────┘")
+300 | 
+301 | 
+302 |     print("\n┌─────────────────┬───────────────────┬───────────────────┐")
+303 |     print("│                 │ SegitigaWanitaHV  │ SegitigaWanitaVH  │")
+304 |     print("├─────────────────┼───────────────────┼───────────────────┤")
+305 |     print("│ Sumber H        │ Segitiga HA       │ Segitiga AB       │")
+306 |     print("│ Sumber V        │ Segitiga AB       │ Segitiga HA       │")
+307 |     print("└─────────────────┴───────────────────┴───────────────────┘")
+308 |     
+309 |     return H_hv, V_hv, H_vh, V_vh
+310 | 
+311 | # --- Fungsi Baru untuk Menyimpan ke CSV (Pilihan 3) ---
+312 | def simpan_ke_csv(puncak, H_hv, V_hv, H_vh, V_vh):
+313 |     """Menyimpan hasil analisis ke file CSV"""
+314 |     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+315 |     filename = f"SegitigaWanita_Puncak_{puncak}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+316 |     
+317 |     with open(filename, 'w', newline='', encoding='utf-8') as csvfile:
+318 |         writer = csv.writer(csvfile)
+319 |         
+320 |         # Baris judul
+321 |         writer.writerow([f"Segitiga Wanita - Puncak {puncak}"])
+322 |         # Baris tanggal
+323 |         writer.writerow([f"Tanggal", timestamp])
+324 |         # Baris kosong
+325 |         writer.writerow([])
+326 |         
+327 |         # Bagian SegitigaWanitaHV
+328 |         writer.writerow([f"SEGITIGA WANITA HV"])
+329 |         # Nilai H
+330 |         writer.writerow(["H"] + H_hv)
+331 |         # Nilai V
+332 |         writer.writerow(["V"] + V_hv)
+333 |         # Baris kosong
+334 |         writer.writerow([])
+335 |         
+336 |         # Bagian SegitigaWanitaVH
+337 |         writer.writerow([f"SEGITIGA WANITA VH"])
+338 |         # Nilai V
+339 |         writer.writerow(["V"] + V_vh)
+340 |         # Nilai H
+341 |         writer.writerow(["H"] + H_vh)
+342 |         
+343 |     print(f"\n💾 Hasil untuk puncak {puncak} telah disimpan ke '{filename}'")
+344 | 
+345 | def main():
+346 |     print("=" * 70)
+347 |     print("     PROGRAM DUA JENIS SEGITIGA WANITA")
+348 |     print("=" * 70)
+349 |     print("Pilih salah satu opsi berikut:")
+350 |     print("1. Cetak Pola Segitiga Wanita 1-33 (ke file CSV)")
+351 |     print("2. Cetak Tabel Nilai HA dan AB dari SegitigaWanitaHV dan VH (ke file CSV)")
+352 |     print("3. Memasukkan nilai puncak (analisis interaktif)")
+353 |     
+354 |     while True:
+355 |         try:
+356 |             pilihan = int(input("\nMasukkan pilihan Anda (1/2/3): "))
+357 |             
+358 |             if pilihan == 1:
+359 |                 cetak_pola_segitiga_1_33()
+360 |                 break
+361 |             elif pilihan == 2:
+362 |                 cetak_tabel_nilai_huruf_angka()
+363 |                 break
+364 |             elif pilihan == 3:
+365 |                 # --- Fungsi Lama ---
+366 |                 print("\n✨ Dua pola berbeda (berlaku untuk puncak 1-91):")
+367 |                 print("   1. SegitigaWanitaHV: H dari HA, V dari AB (siklus)")
+368 |                 print("   2. SegitigaWanitaVH: V dari HA, H dari AB (siklus)")
+369 |                 print("\n   Merah = Posisi H1-H7")
+370 |                 print("   Biru = Baris 7 (sumber V)")
+371 |                 
+372 |                 while True:
+373 |                     try:
+374 |                         puncak = int(input("\n🎯 Masukkan nilai puncak (1-91): "))
+375 |                         
+376 |                         if puncak < 1 or puncak > 91:
+377 |                             print("❌ Error: Nilai puncak harus antara 1 dan 91")
+378 |                             continue
+379 |                         
+380 |                         # Tampilkan perbandingan kedua jenis
+381 |                         H_hv, V_hv, H_vh, V_vh = tampilkan_perbandingan_kedua_jenis(puncak)
+382 |                         
+383 |                         # Tanyakan apakah ingin menyimpan ke CSV
+384 |                         simpan_csv = input("\n💾 Apakah Anda ingin menyimpan hasil ke file CSV? (y/n): ").lower()
+385 |                         if simpan_csv in ['y', 'ya', 'yes']:
+386 |                             simpan_ke_csv(puncak, H_hv, V_hv, H_vh, V_vh)
+387 |                         
+388 |                         # Opsi lanjut
+389 |                         lanjut = input("\n🔄 Apakah ingin menganalisis puncak lain? (y/n): ").lower()
+390 |                         if lanjut not in ['y', 'ya', 'yes']:
+391 |                             print("\n🎉 Program selesai! Dua pola segitiga berhasil diimplementasikan!")
+392 |                             print("   • SegitigaWanitaHV: H→HA, V→AB (siklus)")
+393 |                             print("   • SegitigaWanitaVH: V→HA, H→AB (siklus)")
+394 |                             print("   🎯✨")
+395 |                             break
+396 |                             
+397 |                     except ValueError:
+398 |                         print("❌ Error: Masukkan angka yang valid!")
+399 |                     except KeyboardInterrupt:
+400 |                         print("\n\n⏹️  Program dihentikan oleh pengguna")
+401 |                         break
+402 |                 break
+403 |             else:
+404 |                 print("❌ Pilihan tidak valid. Silakan pilih 1, 2, atau 3.")
+405 |                 continue
+406 |             
+407 |         except ValueError:
+408 |             print("❌ Error: Masukkan angka (1, 2, atau 3)!")
+409 |         except KeyboardInterrupt:
+410 |             print("\n\n⏹️  Program dihentikan oleh pengguna")
+411 |             break
+412 | 
+413 | if __name__ == "__main__":
+414 |     main()
+
+================================================================================
+
+[6/10] FILE: SegitigaWanitaHV-v10.py
+ENCODING: utf-8 | LINES: 250
+--------------------------------------------------------------------------------
+  1 | # Urutan dasar U (untuk puncak = 1)
+  2 | U = [
+  3 |     1, 2, 14, 3, 15, 26, 4, 16, 27, 37, 5, 17, 28, 38, 47, 6, 18, 29, 39, 48, 56, 
+  4 |     7, 19, 30, 40, 49, 57, 64, 8, 20, 31, 41, 50, 58, 65, 71, 9, 21, 32, 42, 51, 
+  5 |     59, 66, 72, 77, 10, 22, 33, 43, 52, 60, 67, 73, 78, 82, 11, 23, 34, 44, 53, 
+  6 |     61, 68, 74, 79, 83, 86, 12, 24, 35, 45, 54, 62, 69, 75, 80, 84, 87, 89, 13, 
+  7 |     25, 36, 46, 55, 63, 70, 76, 81, 85, 88, 90, 91
+  8 | ]
+  9 | 
+ 10 | # Tabel HA -> AB (Angka Bawah) - SAMA untuk kedua jenis
+ 11 | HA_TO_AB = {
+ 12 |     1: 1, 2: 2, 3: 23, 4: 32, 5: 3, 6: 24, 7: 33, 8: 4, 9: 25,
+ 13 |     10: 5, 11: 26, 12: 6, 13: 27, 14: 7, 15: 28, 16: 8, 17: 29,
+ 14 |     18: 9, 19: 30, 20: 10, 21: 31, 22: 11, 23: 12, 24: 13,
+ 15 |     25: 14, 26: 15, 27: 16, 28: 17, 29: 18, 30: 19, 31: 20,
+ 16 |     32: 21, 33: 22
+ 17 | }
+ 18 | 
+ 19 | def buat_segitiga(puncak):
+ 20 |     """Membuat segitiga berdasarkan nilai puncak"""
+ 21 |     if puncak < 1 or puncak > 91:
+ 22 |         return None
+ 23 |     
+ 24 |     try:
+ 25 |         idx = U.index(puncak)
+ 26 |     except ValueError:
+ 27 |         return None
+ 28 |     
+ 29 |     S = U[idx:] + U[:idx]
+ 30 |     segitiga = []
+ 31 |     pos = 0
+ 32 |     for baris in range(1, 14):
+ 33 |         bilangan_baris = []
+ 34 |         for k in range(baris):
+ 35 |             bilangan_baris.append(S[pos])
+ 36 |             pos += 1
+ 37 |         segitiga.append(bilangan_baris)
+ 38 |     
+ 39 |     return segitiga
+ 40 | 
+ 41 | def ekstrak_H_dari_segitiga(segitiga):
+ 42 |     """Mengekstrak 7 nilai H dari segitiga (diagonal)"""
+ 43 |     if segitiga is None:
+ 44 |         return []
+ 45 |     
+ 46 |     H = []
+ 47 |     posisi_H = [(0,0), (2,1), (4,2), (6,3), (8,4), (10,5), (12,6)]
+ 48 |     
+ 49 |     for baris_idx, kolom_idx in posisi_H:
+ 50 |         if baris_idx < len(segitiga) and kolom_idx < len(segitiga[baris_idx]):
+ 51 |             H.append(segitiga[baris_idx][kolom_idx])
+ 52 |         else:
+ 53 |             H.append(None)
+ 54 |     
+ 55 |     return H
+ 56 | 
+ 57 | def ekstrak_V_dari_segitiga(segitiga):
+ 58 |     """Mengekstrak 7 nilai V dari segitiga (baris 7)"""
+ 59 |     if segitiga is None or len(segitiga) <= 6:
+ 60 |         return []
+ 61 |     
+ 62 |     return segitiga[6][:7]  # 7 elemen pertama baris ke-7
+ 63 | 
+ 64 | def tampilkan_segitigaWanitaHV(puncak):
+ 65 |     """Menampilkan SegitigaWanitaHV: H dari HA, V dari AB"""
+ 66 |     # Segitiga HA (sumber H)
+ 67 |     segitiga_HA = buat_segitiga(puncak)
+ 68 |     H = ekstrak_H_dari_segitiga(segitiga_HA)
+ 69 |     
+ 70 |     # Segitiga AB (sumber V)
+ 71 |     if 1 <= puncak <= 33:
+ 72 |         AB = HA_TO_AB[puncak]
+ 73 |         segitiga_AB = buat_segitiga(AB)
+ 74 |         V = ekstrak_V_dari_segitiga(segitiga_AB)
+ 75 |     else:
+ 76 |         V = []
+ 77 |         AB = None
+ 78 |     
+ 79 |     print(f"\n{' SEGITIGA WANITA HV - PUNCAK ' + str(puncak) + ' ':=^70}")
+ 80 |     print("✨ Pola: H dari Segitiga HA, V dari Segitiga AB")
+ 81 |     
+ 82 |     # 1. Segitiga HA (sumber H) - H berwarna merah
+ 83 |     print(f"\n1. SEGITIGA PUNCAK {puncak} (HA - Sumber H):")
+ 84 |     print("   \033[91mMerah\033[0m = Posisi H1-H7")
+ 85 |     
+ 86 |     for i, baris in enumerate(segitiga_HA):
+ 87 |         spasi = "  " * (13 - i)
+ 88 |         print(spasi, end="")
+ 89 |         
+ 90 |         for j, bilangan in enumerate(baris):
+ 91 |             if (i, j) in [(0,0), (2,1), (4,2), (6,3), (8,4), (10,5), (12,6)]:
+ 92 |                 print(f"\033[91m{bilangan:2}\033[0m ", end="")  # Merah untuk H
+ 93 |             else:
+ 94 |                 print(f"{bilangan:2} ", end="")
+ 95 |         print()
+ 96 |     
+ 97 |     # 2. Segitiga AB (sumber V) - baris 7 berwarna biru
+ 98 |     if segitiga_AB:
+ 99 |         print(f"\n2. SEGITIGA PUNCAK {AB} (AB - Sumber V):")
+100 |         print("   \033[94mBiru\033[0m = Baris 7 (Sumber Nilai V)")
+101 |         
+102 |         for i, baris in enumerate(segitiga_AB):
+103 |             spasi = "  " * (13 - i)
+104 |             print(spasi, end="")
+105 |             
+106 |             for j, bilangan in enumerate(baris):
+107 |                 if i == 6:  # Baris ke-7
+108 |                     print(f"\033[94m{bilangan:2}\033[0m ", end="")  # Biru
+109 |                 else:
+110 |                     print(f"{bilangan:2} ", end="")
+111 |             print()
+112 |         
+113 |         print(f"\n🔗 Hubungan: H dari segitiga {puncak}, V dari Baris 7 segitiga {AB}")
+114 |     
+115 |     return H, V
+116 | 
+117 | def tampilkan_segitigaWanitaVH(puncak):
+118 |     """Menampilkan SegitigaWanitaVH: V dari HA, H dari AB"""
+119 |     # Segitiga HA (sumber V)
+120 |     segitiga_HA = buat_segitiga(puncak)
+121 |     V = ekstrak_V_dari_segitiga(segitiga_HA)
+122 |     
+123 |     # Segitiga AB (sumber H)
+124 |     if 1 <= puncak <= 33:
+125 |         AB = HA_TO_AB[puncak]
+126 |         segitiga_AB = buat_segitiga(AB)
+127 |         H = ekstrak_H_dari_segitiga(segitiga_AB)
+128 |     else:
+129 |         H = []
+130 |         AB = None
+131 |     
+132 |     print(f"\n{' SEGITIGA WANITA VH - PUNCAK ' + str(puncak) + ' ':=^70}")
+133 |     print("✨ Pola: V dari Segitiga HA, H dari Segitiga AB")
+134 |     
+135 |     # 1. Segitiga HA (sumber V) - baris 7 berwarna biru
+136 |     print(f"\n1. SEGITIGA PUNCAK {puncak} (HA - Sumber V):")
+137 |     print("   \033[94mBiru\033[0m = Baris 7 (Sumber Nilai V)")
+138 |     
+139 |     for i, baris in enumerate(segitiga_HA):
+140 |         spasi = "  " * (13 - i)
+141 |         print(spasi, end="")
+142 |         
+143 |         for j, bilangan in enumerate(baris):
+144 |             if i == 6:  # Baris ke-7
+145 |                 print(f"\033[94m{bilangan:2}\033[0m ", end="")  # Biru
+146 |             else:
+147 |                 print(f"{bilangan:2} ", end="")
+148 |         print()
+149 |     
+150 |     # 2. Segitiga AB (sumber H) - H berwarna merah
+151 |     if segitiga_AB:
+152 |         print(f"\n2. SEGITIGA PUNCAK {AB} (AB - Sumber H):")
+153 |         print("   \033[91mMerah\033[0m = Posisi H1-H7")
+154 |         
+155 |         for i, baris in enumerate(segitiga_AB):
+156 |             spasi = "  " * (13 - i)
+157 |             print(spasi, end="")
+158 |             
+159 |             for j, bilangan in enumerate(baris):
+160 |                 if (i, j) in [(0,0), (2,1), (4,2), (6,3), (8,4), (10,5), (12,6)]:
+161 |                     print(f"\033[91m{bilangan:2}\033[0m ", end="")  # Merah untuk H
+162 |                 else:
+163 |                     print(f"{bilangan:2} ", end="")
+164 |             print()
+165 |         
+166 |         print(f"\n🔗 Hubungan: V dari segitiga {puncak}, H dari segitiga {AB}")
+167 |     
+168 |     return H, V
+169 | 
+170 | def tampilkan_perbandingan_kedua_jenis(puncak):
+171 |     """Menampilkan perbandingan kedua jenis segitiga"""
+172 |     print(f"\n{' PERBANDINGAN DUA JENIS SEGITIGA ':=^70}")
+173 |     
+174 |     # SegitigaWanitaHV
+175 |     H_hv, V_hv = tampilkan_segitigaWanitaHV(puncak)
+176 |     
+177 |     print(f"\n{'='*70}")
+178 |     
+179 |     # SegitigaWanitaVH  
+180 |     H_vh, V_vh = tampilkan_segitigaWanitaVH(puncak)
+181 |     
+182 |     # Tabel perbandingan
+183 |     print(f"\n{' PERBEDAAN NILAI H DAN V ':=^50}")
+184 |     print(f"Untuk Puncak {puncak}:")
+185 |     
+186 |     print("\n┌─────────────────┬───────────────────┬───────────────────┐")
+187 |     print("│                 │ SegitigaWanitaHV  │ SegitigaWanitaVH  │")
+188 |     print("├─────────────────┼───────────────────┼───────────────────┤")
+189 |     print("│ Sumber H        │ Segitiga HA       │ Segitiga AB       │")
+190 |     print("│ Sumber V        │ Segitiga AB       │ Segitiga HA       │")
+191 |     print("├─────────────────┼───────────────────┼───────────────────┤")
+192 |     
+193 |     print("│ Nilai H         │ ", end="")
+194 |     for h in H_hv:
+195 |         print(f"{h:2} ", end="")
+196 |     print(" │ ", end="")
+197 |     for h in H_vh:
+198 |         print(f"{h:2} ", end="")
+199 |     print(" │")
+200 |     
+201 |     print("│ Nilai V         │ ", end="")
+202 |     for v in V_hv:
+203 |         print(f"{v:2} ", end="")
+204 |     print(" │ ", end="")
+205 |     for v in V_vh:
+206 |         print(f"{v:2} ", end="")
+207 |     print(" │")
+208 |     
+209 |     print("└─────────────────┴───────────────────┴───────────────────┘")
+210 |     
+211 |     return H_hv, V_hv, H_vh, V_vh
+212 | 
+213 | def main():
+214 |     print("=" * 70)
+215 |     print("     PROGRAM DUA JENIS SEGITIGA WANITA")
+216 |     print("=" * 70)
+217 |     print("✨ Dua pola berbeda:")
+218 |     print("   1. \033[92mSegitigaWanitaHV\033[0m: H dari HA, V dari AB")
+219 |     print("   2. \033[93mSegitigaWanitaVH\033[0m: V dari HA, H dari AB")
+220 |     print("\n   \033[91mMerah\033[0m = Posisi H1-H7")
+221 |     print("   \033[94mBiru\033[0m = Baris 7 (sumber V)")
+222 |     
+223 |     while True:
+224 |         try:
+225 |             puncak = int(input("\n🎯 Masukkan nilai puncak (1-33 untuk pola lengkap): "))
+226 |             
+227 |             if puncak < 1 or puncak > 91:
+228 |                 print("❌ Error: Nilai puncak harus antara 1 dan 91")
+229 |                 continue
+230 |             
+231 |             # Tampilkan perbandingan kedua jenis
+232 |             H_hv, V_hv, H_vh, V_vh = tampilkan_perbandingan_kedua_jenis(puncak)
+233 |             
+234 |             # Opsi lanjut
+235 |             lanjut = input("\n🔄 Apakah ingin menganalisis puncak lain? (y/n): ").lower()
+236 |             if lanjut not in ['y', 'ya', 'yes']:
+237 |                 print("\n🎉 Program selesai! Dua pola segitiga berhasil diimplementasikan!")
+238 |                 print("   • SegitigaWanitaHV: H→HA, V→AB")
+239 |                 print("   • SegitigaWanitaVH: V→HA, H→AB")
+240 |                 print("   🎯✨")
+241 |                 break
+242 |                 
+243 |         except ValueError:
+244 |             print("❌ Error: Masukkan angka yang valid!")
+245 |         except KeyboardInterrupt:
+246 |             print("\n\n⏹️  Program dihentikan oleh pengguna")
+247 |             break
+248 | 
+249 | if __name__ == "__main__":
+250 |     main()
+
+================================================================================
+
+[7/10] FILE: SegitigaWanitaHVVH.py
+ENCODING: utf-8 | LINES: 327
+--------------------------------------------------------------------------------
+  1 | import csv
+  2 | from datetime import datetime
+  3 | 
+  4 | # --- Data Konstan ---
+  5 | # Urutan dasar U (untuk puncak = 1)
+  6 | U = [
+  7 |     1, 2, 14, 3, 15, 26, 4, 16, 27, 37, 5, 17, 28, 38, 47, 6, 18, 29, 39, 48, 56, 
+  8 |     7, 19, 30, 40, 49, 57, 64, 8, 20, 31, 41, 50, 58, 65, 71, 9, 21, 32, 42, 51, 
+  9 |     59, 66, 72, 77, 10, 22, 33, 43, 52, 60, 67, 73, 78, 82, 11, 23, 34, 44, 53, 
+ 10 |     61, 68, 74, 79, 83, 86, 12, 24, 35, 45, 54, 62, 69, 75, 80, 84, 87, 89, 13, 
+ 11 |     25, 36, 46, 55, 63, 70, 76, 81, 85, 88, 90, 91
+ 12 | ]
+ 13 | 
+ 14 | # Tabel HA -> AB (Angka Bawah) - SAMA untuk kedua jenis
+ 15 | HA_TO_AB = {
+ 16 |     1: 1, 2: 2, 3: 23, 4: 32, 5: 3, 6: 24, 7: 33, 8: 4, 9: 25,
+ 17 |     10: 5, 11: 26, 12: 6, 13: 27, 14: 7, 15: 28, 16: 8, 17: 29,
+ 18 |     18: 9, 19: 30, 20: 10, 21: 31, 22: 11, 23: 12, 24: 13,
+ 19 |     25: 14, 26: 15, 27: 16, 28: 17, 29: 18, 30: 19, 31: 20,
+ 20 |     32: 21, 33: 22
+ 21 | }
+ 22 | # --- END Data Konstan ---
+ 23 | 
+ 24 | def buat_segitiga(puncak):
+ 25 |     """Membuat segitiga berdasarkan nilai puncak"""
+ 26 |     if puncak < 1 or puncak > 91:
+ 27 |         return None
+ 28 |     
+ 29 |     try:
+ 30 |         idx = U.index(puncak)
+ 31 |     except ValueError:
+ 32 |         return None
+ 33 |     
+ 34 |     S = U[idx:] + U[:idx]
+ 35 |     segitiga = []
+ 36 |     pos = 0
+ 37 |     for baris in range(1, 14):
+ 38 |         bilangan_baris = []
+ 39 |         for k in range(baris):
+ 40 |             bilangan_baris.append(S[pos])
+ 41 |             pos += 1
+ 42 |         segitiga.append(bilangan_baris)
+ 43 |     
+ 44 |     return segitiga
+ 45 | 
+ 46 | def ekstrak_H_dari_segitiga(segitiga):
+ 47 |     """Mengekstrak 7 nilai H dari segitiga (diagonal)"""
+ 48 |     if segitiga is None:
+ 49 |         return []
+ 50 |     
+ 51 |     H = []
+ 52 |     posisi_H = [(0,0), (2,1), (4,2), (6,3), (8,4), (10,5), (12,6)]
+ 53 |     
+ 54 |     for baris_idx, kolom_idx in posisi_H:
+ 55 |         if baris_idx < len(segitiga) and kolom_idx < len(segitiga[baris_idx]):
+ 56 |             H.append(segitiga[baris_idx][kolom_idx])
+ 57 |         else:
+ 58 |             H.append(None)
+ 59 |     
+ 60 |     return H
+ 61 | 
+ 62 | def ekstrak_V_dari_segitiga(segitiga):
+ 63 |     """Mengekstrak 7 nilai V dari segitiga (baris 7)"""
+ 64 |     if segitiga is None or len(segitiga) <= 6:
+ 65 |         return []
+ 66 |     
+ 67 |     return segitiga[6][:7]  # 7 elemen pertama baris ke-7
+ 68 | 
+ 69 | # --- Fungsi Ekstraksi Baru untuk Puncak > 33 ---
+ 70 | def dapatkan_AB_dari_puncak(puncak):
+ 71 |     """Menghitung AB berdasarkan HA siklus (berlaku untuk puncak 1-91)"""
+ 72 |     if puncak < 1 or puncak > 91:
+ 73 |         return None
+ 74 |     HA_siklus = (puncak - 1) % 33 + 1
+ 75 |     return HA_TO_AB.get(HA_siklus)
+ 76 | 
+ 77 | def tampilkan_segitigaWanitaHV(puncak):
+ 78 |     """Menampilkan SegitigaWanitaHV: H dari HA, V dari AB (dengan siklus)"""
+ 79 |     # Segitiga HA (sumber H)
+ 80 |     segitiga_HA = buat_segitiga(puncak)
+ 81 |     H = ekstrak_H_dari_segitiga(segitiga_HA)
+ 82 |     
+ 83 |     # Segitiga AB (sumber V) - Gunakan logika siklus
+ 84 |     AB = dapatkan_AB_dari_puncak(puncak)
+ 85 |     if AB is not None:
+ 86 |         segitiga_AB = buat_segitiga(AB)
+ 87 |         V = ekstrak_V_dari_segitiga(segitiga_AB)
+ 88 |     else:
+ 89 |         V = []
+ 90 |         AB = None
+ 91 |     
+ 92 |     print(f"\n{' SEGITIGA WANITA HV - PUNCAK ' + str(puncak) + ' ':=^70}")
+ 93 |     print("✨ Pola: H dari Segitiga HA, V dari Segitiga AB (siklus)")
+ 94 |     
+ 95 |     # 1. Segitiga HA (sumber H) - H berwarna merah
+ 96 |     print(f"\n1. SEGITIGA PUNCAK {puncak} (HA - Sumber H):")
+ 97 |     print("   Merah = Posisi H1-H7")
+ 98 |     
+ 99 |     for i, baris in enumerate(segitiga_HA):
+100 |         spasi = "  " * (13 - i)
+101 |         print(spasi, end="")
+102 |         
+103 |         for j, bilangan in enumerate(baris):
+104 |             if (i, j) in [(0,0), (2,1), (4,2), (6,3), (8,4), (10,5), (12,6)]:
+105 |                 print(f"\033[91m{bilangan:2}\033[0m ", end="")  # Merah untuk H
+106 |             else:
+107 |                 print(f"{bilangan:2} ", end="")
+108 |         print()
+109 |     
+110 |     # 2. Segitiga AB (sumber V) - baris 7 berwarna biru
+111 |     if segitiga_AB:
+112 |         print(f"\n2. SEGITIGA PUNCAK {AB} (AB - Sumber V):")
+113 |         print("   Biru = Baris 7 (Sumber Nilai V)")
+114 |         
+115 |         for i, baris in enumerate(segitiga_AB):
+116 |             spasi = "  " * (13 - i)
+117 |             print(spasi, end="")
+118 |             
+119 |             for j, bilangan in enumerate(baris):
+120 |                 if i == 6:  # Baris ke-7
+121 |                     print(f"\033[94m{bilangan:2}\033[0m ", end="")  # Biru
+122 |                 else:
+123 |                     print(f"{bilangan:2} ", end="")
+124 |             if j == len(baris) - 1: # Tambah newline di akhir baris
+125 |                 print()
+126 |         
+127 |         print(f"\n🔗 Hubungan: H dari segitiga {puncak}, V dari Baris 7 segitiga {AB}")
+128 |     
+129 |     return H, V
+130 | 
+131 | def tampilkan_segitigaWanitaVH(puncak):
+132 |     """Menampilkan SegitigaWanitaVH: V dari HA, H dari AB (dengan siklus)"""
+133 |     # Segitiga HA (sumber V)
+134 |     segitiga_HA = buat_segitiga(puncak)
+135 |     V = ekstrak_V_dari_segitiga(segitiga_HA)
+136 |     
+137 |     # Segitiga AB (sumber H) - Gunakan logika siklus
+138 |     AB = dapatkan_AB_dari_puncak(puncak)
+139 |     if AB is not None:
+140 |         segitiga_AB = buat_segitiga(AB)
+141 |         H = ekstrak_H_dari_segitiga(segitiga_AB)
+142 |     else:
+143 |         H = []
+144 |         AB = None
+145 |     
+146 |     print(f"\n{' SEGITIGA WANITA VH - PUNCAK ' + str(puncak) + ' ':=^70}")
+147 |     print("✨ Pola: V dari Segitiga HA, H dari Segitiga AB (siklus)")
+148 |     
+149 |     # 1. Segitiga HA (sumber V) - baris 7 berwarna biru
+150 |     print(f"\n1. SEGITIGA PUNCAK {puncak} (HA - Sumber V):")
+151 |     print("   Biru = Baris 7 (Sumber Nilai V)")
+152 |     
+153 |     for i, baris in enumerate(segitiga_HA):
+154 |         spasi = "  " * (13 - i)
+155 |         print(spasi, end="")
+156 |         
+157 |         for j, bilangan in enumerate(baris):
+158 |             if i == 6:  # Baris ke-7
+159 |                 print(f"\033[94m{bilangan:2}\033[0m ", end="")  # Biru
+160 |             else:
+161 |                 print(f"{bilangan:2} ", end="")
+162 |             if j == len(baris) - 1: # Tambah newline di akhir baris
+163 |                 print()
+164 |     
+165 |     # 2. Segitiga AB (sumber H) - H berwarna merah
+166 |     if segitiga_AB:
+167 |         print(f"\n2. SEGITIGA PUNCAK {AB} (AB - Sumber H):")
+168 |         print("   Merah = Posisi H1-H7")
+169 |         
+170 |         for i, baris in enumerate(segitiga_AB):
+171 |             spasi = "  " * (13 - i)
+172 |             print(spasi, end="")
+173 |             
+174 |             for j, bilangan in enumerate(baris):
+175 |                 if (i, j) in [(0,0), (2,1), (4,2), (6,3), (8,4), (10,5), (12,6)]:
+176 |                     print(f"\033[91m{bilangan:2}\033[0m ", end="")  # Merah untuk H
+177 |                 else:
+178 |                     print(f"{bilangan:2} ", end="")
+179 |             if j == len(baris) - 1: # Tambah newline di akhir baris
+180 |                 print()
+181 |         
+182 |         print(f"\n🔗 Hubungan: V dari segitiga {puncak}, H dari segitiga {AB}")
+183 |     
+184 |     return H, V
+185 | 
+186 | def tampilkan_perbandingan_kedua_jenis(puncak):
+187 |     """Menampilkan perbandingan kedua jenis segitiga"""
+188 |     print(f"\n{' PERBANDINGAN DUA JENIS SEGITIGA ':=^70}")
+189 |     
+190 |     # SegitigaWanitaHV
+191 |     H_hv, V_hv = tampilkan_segitigaWanitaHV(puncak)
+192 |     
+193 |     print(f"\n{'='*70}")
+194 |     
+195 |     # SegitigaWanitaVH  
+196 |     H_vh, V_vh = tampilkan_segitigaWanitaVH(puncak)
+197 |     
+198 |     # Tabel perbandingan (dimodifikasi sesuai permintaan)
+199 |     print(f"\n{' TABEL NILAI H DAN V ':=^50}")
+200 |     print(f"Untuk Puncak {puncak}:")
+201 | 
+202 |     print("\nSegitigaWanitaHV")
+203 |     print("┌──────┬─────┬─────┬─────┬─────┬─────┬─────┬─────┐")
+204 |     print("│ Nilai│ H1  │ H2  │ H3  │ H4  │ H5  │ H6  │ H7  │")
+205 |     print("├──────┼─────┼─────┼─────┼─────┼─────┼─────┼─────┤")
+206 |     print("│      │", end="")
+207 |     for h in H_hv:
+208 |         print(f"  {h:2} │", end="")
+209 |     print()
+210 |     print("└──────┴─────┴─────┴─────┴─────┴─────┴─────┴─────┘")
+211 | 
+212 |     print("\n┌──────┬─────┬─────┬─────┬─────┬─────┬─────┬─────┐")
+213 |     print("│ Nilai│ V1  │ V2  │ V3  │ V4  │ V5  │ V6  │ V7  │")
+214 |     print("├──────┼─────┼─────┼─────┼─────┼─────┼─────┼─────┤")
+215 |     print("│      │", end="")
+216 |     for v in V_hv:
+217 |         print(f"  {v:2} │", end="")
+218 |     print()
+219 |     print("└──────┴─────┴─────┴─────┴─────┴─────┴─────┴─────┘")
+220 | 
+221 | 
+222 |     print("\nSegitigaWanitaVH")
+223 |     print("┌──────┬─────┬─────┬─────┬─────┬─────┬─────┬─────┐")
+224 |     print("│ Nilai│ V1  │ V2  │ V3  │ V4  │ V5  │ V6  │ V7  │")
+225 |     print("├──────┼─────┼─────┼─────┼─────┼─────┼─────┼─────┤")
+226 |     print("│      │", end="")
+227 |     for v in V_vh:
+228 |         print(f"  {v:2} │", end="")
+229 |     print()
+230 |     print("└──────┴─────┴─────┴─────┴─────┴─────┴─────┴─────┘")
+231 | 
+232 |     print("\n┌──────┬─────┬─────┬─────┬─────┬─────┬─────┬─────┐")
+233 |     print("│ Nilai│ H1  │ H2  │ H3  │ H4  │ H5  │ H6  │ H7  │")
+234 |     print("├──────┼─────┼─────┼─────┼─────┼─────┼─────┼─────┤")
+235 |     print("│      │", end="")
+236 |     for h in H_vh:
+237 |         print(f"  {h:2} │", end="")
+238 |     print()
+239 |     print("└──────┴─────┴─────┴─────┴─────┴─────┴─────┴─────┘")
+240 | 
+241 | 
+242 |     print("\n┌─────────────────┬───────────────────┬───────────────────┐")
+243 |     print("│                 │ SegitigaWanitaHV  │ SegitigaWanitaVH  │")
+244 |     print("├─────────────────┼───────────────────┼───────────────────┤")
+245 |     print("│ Sumber H        │ Segitiga HA       │ Segitiga AB       │")
+246 |     print("│ Sumber V        │ Segitiga AB       │ Segitiga HA       │")
+247 |     print("└─────────────────┴───────────────────┴───────────────────┘")
+248 |     
+249 |     return H_hv, V_hv, H_vh, V_vh
+250 | 
+251 | # --- Fungsi Baru untuk Menyimpan ke CSV ---
+252 | def simpan_ke_csv(puncak, H_hv, V_hv, H_vh, V_vh):
+253 |     """Menyimpan hasil analisis ke file CSV"""
+254 |     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+255 |     filename = f"SegitigaWanita_Puncak_{puncak}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+256 |     
+257 |     with open(filename, 'w', newline='', encoding='utf-8') as csvfile:
+258 |         writer = csv.writer(csvfile)
+259 |         
+260 |         # Baris judul
+261 |         writer.writerow([f"Segitiga Wanita - Puncak {puncak}"])
+262 |         # Baris tanggal
+263 |         writer.writerow([f"Tanggal", timestamp])
+264 |         # Baris kosong
+265 |         writer.writerow([])
+266 |         
+267 |         # Bagian SegitigaWanitaHV
+268 |         writer.writerow([f"SEGITIGA WANITA HV"])
+269 |         # Nilai H
+270 |         writer.writerow(["H"] + H_hv)
+271 |         # Nilai V
+272 |         writer.writerow(["V"] + V_hv)
+273 |         # Baris kosong
+274 |         writer.writerow([])
+275 |         
+276 |         # Bagian SegitigaWanitaVH
+277 |         writer.writerow([f"SEGITIGA WANITA VH"])
+278 |         # Nilai V
+279 |         writer.writerow(["V"] + V_vh)
+280 |         # Nilai H
+281 |         writer.writerow(["H"] + H_vh)
+282 |         
+283 |     print(f"\n💾 Hasil untuk puncak {puncak} telah disimpan ke '{filename}'")
+284 | 
+285 | def main():
+286 |     print("=" * 70)
+287 |     print("     PROGRAM DUA JENIS SEGITIGA WANITA (Dimodifikasi - Siklus & CSV)")
+288 |     print("=" * 70)
+289 |     print("✨ Dua pola berbeda (berlaku untuk puncak 1-91):")
+290 |     print("   1. SegitigaWanitaHV: H dari HA, V dari AB (siklus)")
+291 |     print("   2. SegitigaWanitaVH: V dari HA, H dari AB (siklus)")
+292 |     print("\n   Merah = Posisi H1-H7")
+293 |     print("   Biru = Baris 7 (sumber V)")
+294 |     
+295 |     while True:
+296 |         try:
+297 |             puncak = int(input("\n🎯 Masukkan nilai puncak (1-91): "))
+298 |             
+299 |             if puncak < 1 or puncak > 91:
+300 |                 print("❌ Error: Nilai puncak harus antara 1 dan 91")
+301 |                 continue
+302 |             
+303 |             # Tampilkan perbandingan kedua jenis
+304 |             H_hv, V_hv, H_vh, V_vh = tampilkan_perbandingan_kedua_jenis(puncak)
+305 |             
+306 |             # Tanyakan apakah ingin menyimpan ke CSV
+307 |             simpan_csv = input("\n💾 Apakah Anda ingin menyimpan hasil ke file CSV? (y/n): ").lower()
+308 |             if simpan_csv in ['y', 'ya', 'yes']:
+309 |                 simpan_ke_csv(puncak, H_hv, V_hv, H_vh, V_vh)
+310 |             
+311 |             # Opsi lanjut
+312 |             lanjut = input("\n🔄 Apakah ingin menganalisis puncak lain? (y/n): ").lower()
+313 |             if lanjut not in ['y', 'ya', 'yes']:
+314 |                 print("\n🎉 Program selesai! Dua pola segitiga berhasil diimplementasikan!")
+315 |                 print("   • SegitigaWanitaHV: H→HA, V→AB (siklus)")
+316 |                 print("   • SegitigaWanitaVH: V→HA, H→AB (siklus)")
+317 |                 print("   🎯✨")
+318 |                 break
+319 |                 
+320 |         except ValueError:
+321 |             print("❌ Error: Masukkan angka yang valid!")
+322 |         except KeyboardInterrupt:
+323 |             print("\n\n⏹️  Program dihentikan oleh pengguna")
+324 |             break
+325 | 
+326 | if __name__ == "__main__":
+327 |     main()
+
+================================================================================
+
+[8/10] FILE: SegitigaWanitaV20.py
+ENCODING: utf-8 | LINES: 209
+--------------------------------------------------------------------------------
+  1 | # Urutan dasar U (untuk puncak = 1)
+  2 | U = [
+  3 |     1, 2, 14, 3, 15, 26, 4, 16, 27, 37, 5, 17, 28, 38, 47, 6, 18, 29, 39, 48, 56, 
+  4 |     7, 19, 30, 40, 49, 57, 64, 8, 20, 31, 41, 50, 58, 65, 71, 9, 21, 32, 42, 51, 
+  5 |     59, 66, 72, 77, 10, 22, 33, 43, 52, 60, 67, 73, 78, 82, 11, 23, 34, 44, 53, 
+  6 |     61, 68, 74, 79, 83, 86, 12, 24, 35, 45, 54, 62, 69, 75, 80, 84, 87, 89, 13, 
+  7 |     25, 36, 46, 55, 63, 70, 76, 81, 85, 88, 90, 91
+  8 | ]
+  9 | 
+ 10 | # Tabel HA -> AB (Angka Bawah)
+ 11 | HA_TO_AB = {
+ 12 |     1: 1, 2: 2, 3: 23, 4: 32, 5: 3, 6: 24, 7: 33, 8: 4, 9: 25,
+ 13 |     10: 5, 11: 26, 12: 6, 13: 27, 14: 7, 15: 28, 16: 8, 17: 29,
+ 14 |     18: 9, 19: 30, 20: 10, 21: 31, 22: 11, 23: 12, 24: 13,
+ 15 |     25: 14, 26: 15, 27: 16, 28: 17, 29: 18, 30: 19, 31: 20,
+ 16 |     32: 21, 33: 22
+ 17 | }
+ 18 | 
+ 19 | def buat_segitiga(puncak):
+ 20 |     """Membuat segitiga berdasarkan nilai puncak"""
+ 21 |     if puncak < 1 or puncak > 91:
+ 22 |         return None
+ 23 |     
+ 24 |     try:
+ 25 |         idx = U.index(puncak)
+ 26 |     except ValueError:
+ 27 |         return None
+ 28 |     
+ 29 |     S = U[idx:] + U[:idx]
+ 30 |     segitiga = []
+ 31 |     pos = 0
+ 32 |     for baris in range(1, 14):
+ 33 |         bilangan_baris = []
+ 34 |         for k in range(baris):
+ 35 |             bilangan_baris.append(S[pos])
+ 36 |             pos += 1
+ 37 |         segitiga.append(bilangan_baris)
+ 38 |     
+ 39 |     return segitiga
+ 40 | 
+ 41 | def ekstrak_H(segitiga):
+ 42 |     """Mengekstrak 7 nilai H dari segitiga"""
+ 43 |     if segitiga is None:
+ 44 |         return []
+ 45 |     
+ 46 |     H = []
+ 47 |     posisi_H = [(0,0), (2,1), (4,2), (6,3), (8,4), (10,5), (12,6)]
+ 48 |     
+ 49 |     for baris_idx, kolom_idx in posisi_H:
+ 50 |         if baris_idx < len(segitiga) and kolom_idx < len(segitiga[baris_idx]):
+ 51 |             H.append(segitiga[baris_idx][kolom_idx])
+ 52 |         else:
+ 53 |             H.append(None)
+ 54 |     
+ 55 |     return H
+ 56 | 
+ 57 | def ekstrak_V(puncak):
+ 58 |     """
+ 59 |     Mengekstrak 7 nilai V berdasarkan pola AB.
+ 60 |     Modifikasi: Sekarang berlaku untuk semua puncak 1-91.
+ 61 |     """
+ 62 |     if puncak < 1 or puncak > 91:
+ 63 |         return []
+ 64 | 
+ 65 |     # Modifikasi: Hitung HA secara siklus dari 1-33
+ 66 |     HA = (puncak - 1) % 33 + 1
+ 67 | 
+ 68 |     # Ambil nilai AB dari tabel berdasarkan HA yang dihitung
+ 69 |     AB = HA_TO_AB.get(HA)
+ 70 | 
+ 71 |     # Jika HA tidak ditemukan di tabel (tidak seharusnya terjadi), kembalikan kosong
+ 72 |     if AB is None:
+ 73 |         print(f"⚠️  Peringatan: Tidak ditemukan AB untuk HA = {HA}")
+ 74 |         return []
+ 75 | 
+ 76 |     # Buat segitiga AB
+ 77 |     segitiga_AB = buat_segitiga(AB)
+ 78 |     if segitiga_AB and len(segitiga_AB) > 6:
+ 79 |         return segitiga_AB[6][:7]
+ 80 |     else:
+ 81 |         return []
+ 82 | 
+ 83 | def tampilkan_dua_segitiga(puncak):
+ 84 |     """Menampilkan 2 segitiga: HA (H saja) dan AB (baris 7 V)"""
+ 85 |     # Segitiga HA (utama)
+ 86 |     segitiga_HA = buat_segitiga(puncak)
+ 87 |     H = ekstrak_H(segitiga_HA)
+ 88 |     V = ekstrak_V(puncak)
+ 89 | 
+ 90 |     # Posisi H dalam segitiga HA
+ 91 |     posisi_H_HA = [(0,0), (2,1), (4,2), (6,3), (8,4), (10,5), (12,6)]
+ 92 |     
+ 93 |     print(f"\n{' ANALISIS PUNCAK ' + str(puncak) + ' ':=^70}")
+ 94 |     
+ 95 |     # Tampilkan segitiga HA dengan H saja (MERAH)
+ 96 |     print(f"\n1. SEGITIGA PUNCAK {puncak} (HA):")
+ 97 |     print("   Merah = Posisi H1-H7")
+ 98 |     
+ 99 |     for i, baris in enumerate(segitiga_HA):
+100 |         spasi = "  " * (13 - i)
+101 |         print(spasi, end="")
+102 |         
+103 |         for j, bilangan in enumerate(baris):
+104 |             if (i, j) in posisi_H_HA:
+105 |                 print(f"\033[91m{bilangan:2}\033[0m ", end="")  # Merah untuk H
+106 |             else:
+107 |                 print(f"{bilangan:2} ", end="")
+108 |         print()
+109 |     
+110 |     # --- Modifikasi: Selalu tampilkan segitiga AB ---
+111 |     # Hitung HA yang digunakan untuk mencari AB
+112 |     HA_yang_digunakan = (puncak - 1) % 33 + 1
+113 |     AB = HA_TO_AB.get(HA_yang_digunakan)
+114 |     
+115 |     if AB is None:
+116 |         print(f"\n❌ Error: Tidak ditemukan AB untuk HA = {HA_yang_digunakan}. Nilai V tidak dapat diambil.")
+117 |         return H, V
+118 | 
+119 |     segitiga_AB = buat_segitiga(AB)
+120 |     
+121 |     print(f"\n2. SEGITIGA PUNCAK {AB} (AB - Sumber Nilai V, berdasarkan HA siklus {HA_yang_digunakan}):")
+122 |     print("   Biru = Baris 7 (Sumber Nilai V)")
+123 |     
+124 |     # Tampilkan segitiga AB dengan baris 7 berwarna biru
+125 |     for i, baris in enumerate(segitiga_AB):
+126 |         spasi = "  " * (13 - i)
+127 |         print(spasi, end="")
+128 |         
+129 |         for j, bilangan in enumerate(baris):
+130 |             if i == 6:  # Baris ke-7
+131 |                 print(f"\033[94m{bilangan:2}\033[0m ", end="")  # Biru
+132 |             else:
+133 |                 print(f"{bilangan:2} ", end="")
+134 |         print()
+135 |     
+136 |     print(f"\n🔗 Hubungan: Nilai V untuk puncak {puncak} diambil dari Baris 7 segitiga puncak {AB}")
+137 |     print(f"   Nilai V{puncak} = {V}")
+138 |     
+139 |     return H, V
+140 | 
+141 | def tampilkan_tabel_H_V(H, V, puncak):
+142 |     """Menampilkan tabel nilai H dan V"""
+143 |     print(f"\n{' TABEL NILAI H DAN V ':=^50}")
+144 |     print(f"Untuk Nilai Puncak: {puncak}")
+145 |     
+146 |     print("\nNilai H (Horizontal):")
+147 |     print("┌──────┬─────┬──────────────────────┐")
+148 |     print("│  H   │ Nilai │ Posisi dalam Segitiga │")
+149 |     print("├──────┼─────┼──────────────────────┤")
+150 |     posisi = ["Baris 1 Kolom 1", "Baris 3 Kolom 2", "Baris 5 Kolom 3", 
+151 |               "Baris 7 Kolom 4", "Baris 9 Kolom 5", "Baris 11 Kolom 6", 
+152 |               "Baris 13 Kolom 7"]
+153 |     
+154 |     for i in range(7):
+155 |         print(f"│  H{i+1}  │  {H[i]:2}  │ {posisi[i]:20} │")
+156 |     print("└──────┴─────┴──────────────────────┘")
+157 |     
+158 |     print("\nNilai V (Vertikal):")
+159 |     print("┌──────┬─────┐")
+160 |     print("│  V   │ Nilai │")
+161 |     print("├──────┼─────┤")
+162 |     for i in range(7):
+163 |         print(f"│  V{i+1}  │  {V[i]:2}  │")
+164 |     print("└──────┴─────┘")
+165 |     
+166 |     # --- Modifikasi: Selalu tampilkan info sumber V ---
+167 |     HA_siklus = (puncak - 1) % 33 + 1
+168 |     AB_sumber = HA_TO_AB.get(HA_siklus)
+169 |     if AB_sumber:
+170 |         print(f"\n💡 Nilai V berasal dari Baris 7 segitiga puncak {AB_sumber}, yang dihubungkan dari HA siklus {HA_siklus}")
+171 | 
+172 | 
+173 | def main():
+174 |     print("=" * 70)
+175 |     print("     PROGRAM POLA SEGITIGA BILANGAN 1-91 (Dimodifikasi)")
+176 |     print("     [HA: H saja | AB: Baris 7 sumber V, berlaku untuk puncak > 33]")
+177 |     print("=" * 70)
+178 |     print("✨ Visualisasi 2 segitiga:")
+179 |     print("   • Segitiga HA: H1-H7 berwarna merah")
+180 |     print("   • Segitiga AB: Baris 7 (sumber V) berwarna biru")
+181 |     
+182 |     while True:
+183 |         try:
+184 |             puncak = int(input("\n🎯 Masukkan nilai puncak (1-91): "))
+185 |             
+186 |             if puncak < 1 or puncak > 91:
+187 |                 print("❌ Error: Nilai puncak harus antara 1 dan 91")
+188 |                 continue
+189 |             
+190 |             # Tampilkan 2 segitiga
+191 |             H, V = tampilkan_dua_segitiga(puncak)
+192 |             
+193 |             # Tampilkan tabel
+194 |             tampilkan_tabel_H_V(H, V, puncak)
+195 |             
+196 |             # Opsi lanjut
+197 |             lanjut = input("\n🔄 Apakah ingin menganalisis puncak lain? (y/n): ").lower()
+198 |             if lanjut not in ['y', 'ya', 'yes']:
+199 |                 print("\n🎉 Program selesai! Pola berhasil dipecahkan! 🎯✨")
+200 |                 break
+201 |                 
+202 |         except ValueError:
+203 |             print("❌ Error: Masukkan angka yang valid!")
+204 |         except KeyboardInterrupt:
+205 |             print("\n\n⏹️  Program dihentikan oleh pengguna")
+206 |             break
+207 | 
+208 | if __name__ == "__main__":
+209 |     main()
+
+================================================================================
+
+[9/10] FILE: SegitigaWanitaVertikal.py
+ENCODING: utf-8 | LINES: 196
+--------------------------------------------------------------------------------
+  1 | # Urutan dasar U (untuk puncak = 1)
+  2 | U = [
+  3 |     1, 2, 14, 3, 15, 26, 4, 16, 27, 37, 5, 17, 28, 38, 47, 6, 18, 29, 39, 48, 56, 
+  4 |     7, 19, 30, 40, 49, 57, 64, 8, 20, 31, 41, 50, 58, 65, 71, 9, 21, 32, 42, 51, 
+  5 |     59, 66, 72, 77, 10, 22, 33, 43, 52, 60, 67, 73, 78, 82, 11, 23, 34, 44, 53, 
+  6 |     61, 68, 74, 79, 83, 86, 12, 24, 35, 45, 54, 62, 69, 75, 80, 84, 87, 89, 13, 
+  7 |     25, 36, 46, 55, 63, 70, 76, 81, 85, 88, 90, 91
+  8 | ]
+  9 | 
+ 10 | # Tabel HA -> AB (Angka Bawah)
+ 11 | HA_TO_AB = {
+ 12 |     1: 1, 2: 2, 3: 23, 4: 32, 5: 3, 6: 24, 7: 33, 8: 4, 9: 25,
+ 13 |     10: 5, 11: 26, 12: 6, 13: 27, 14: 7, 15: 28, 16: 8, 17: 29,
+ 14 |     18: 9, 19: 30, 20: 10, 21: 31, 22: 11, 23: 12, 24: 13,
+ 15 |     25: 14, 26: 15, 27: 16, 28: 17, 29: 18, 30: 19, 31: 20,
+ 16 |     32: 21, 33: 22
+ 17 | }
+ 18 | 
+ 19 | def buat_segitiga(puncak):
+ 20 |     """Membuat segitiga berdasarkan nilai puncak"""
+ 21 |     if puncak < 1 or puncak > 91:
+ 22 |         return None
+ 23 |     
+ 24 |     try:
+ 25 |         idx = U.index(puncak)
+ 26 |     except ValueError:
+ 27 |         return None
+ 28 |     
+ 29 |     S = U[idx:] + U[:idx]
+ 30 |     segitiga = []
+ 31 |     pos = 0
+ 32 |     for baris in range(1, 14):
+ 33 |         bilangan_baris = []
+ 34 |         for k in range(baris):
+ 35 |             bilangan_baris.append(S[pos])
+ 36 |             pos += 1
+ 37 |         segitiga.append(bilangan_baris)
+ 38 |     
+ 39 |     return segitiga
+ 40 | 
+ 41 | def ekstrak_H(segitiga):
+ 42 |     """Mengekstrak 7 nilai H dari segitiga"""
+ 43 |     if segitiga is None:
+ 44 |         return []
+ 45 |     
+ 46 |     H = []
+ 47 |     posisi_H = [(0,0), (2,1), (4,2), (6,3), (8,4), (10,5), (12,6)]
+ 48 |     
+ 49 |     for baris_idx, kolom_idx in posisi_H:
+ 50 |         if baris_idx < len(segitiga) and kolom_idx < len(segitiga[baris_idx]):
+ 51 |             H.append(segitiga[baris_idx][kolom_idx])
+ 52 |         else:
+ 53 |             H.append(None)
+ 54 |     
+ 55 |     return H
+ 56 | 
+ 57 | def ekstrak_V(puncak):
+ 58 |     """Mengekstrak 7 nilai V berdasarkan pola AB"""
+ 59 |     if puncak < 1 or puncak > 91:
+ 60 |         return []
+ 61 |     
+ 62 |     if 1 <= puncak <= 33:
+ 63 |         AB = HA_TO_AB[puncak]
+ 64 |         segitiga_AB = buat_segitiga(AB)
+ 65 |         if segitiga_AB and len(segitiga_AB) > 6:
+ 66 |             return segitiga_AB[6][:7]
+ 67 |         else:
+ 68 |             return []
+ 69 |     
+ 70 |     # Untuk puncak >33 (opsional)
+ 71 |     try:
+ 72 |         posisi_puncak = U.index(puncak)
+ 73 |         start_pos = (posisi_puncak + 21) % 91
+ 74 |         S = U[start_pos:] + U[:start_pos]
+ 75 |         return S[:7]
+ 76 |     except ValueError:
+ 77 |         return []
+ 78 | 
+ 79 | def tampilkan_dua_segitiga(puncak):
+ 80 |     """Menampilkan 2 segitiga: HA (H saja) dan AB (baris 7 V)"""
+ 81 |     # Segitiga HA (utama)
+ 82 |     segitiga_HA = buat_segitiga(puncak)
+ 83 |     H = ekstrak_H(segitiga_HA)
+ 84 |     V = ekstrak_V(puncak)
+ 85 |     
+ 86 |     # Posisi H dalam segitiga HA
+ 87 |     posisi_H_HA = [(0,0), (2,1), (4,2), (6,3), (8,4), (10,5), (12,6)]
+ 88 |     
+ 89 |     print(f"\n{' ANALISIS PUNCAK ' + str(puncak) + ' ':=^70}")
+ 90 |     
+ 91 |     # Tampilkan segitiga HA dengan H saja (MERAH)
+ 92 |     print(f"\n1. SEGITIGA PUNCAK {puncak} (HA):")
+ 93 |     print("   \033[91mMerah\033[0m = Posisi H1-H7")
+ 94 |     
+ 95 |     for i, baris in enumerate(segitiga_HA):
+ 96 |         spasi = "  " * (13 - i)
+ 97 |         print(spasi, end="")
+ 98 |         
+ 99 |         for j, bilangan in enumerate(baris):
+100 |             if (i, j) in posisi_H_HA:
+101 |                 print(f"\033[91m{bilangan:2}\033[0m ", end="")  # Merah untuk H
+102 |             else:
+103 |                 print(f"{bilangan:2} ", end="")
+104 |         print()
+105 |     
+106 |     # Segitiga AB (sumber V)
+107 |     if 1 <= puncak <= 33:
+108 |         AB = HA_TO_AB[puncak]
+109 |         segitiga_AB = buat_segitiga(AB)
+110 |         
+111 |         print(f"\n2. SEGITIGA PUNCAK {AB} (AB - Sumber Nilai V):")
+112 |         print("   \033[94mBiru\033[0m = Baris 7 (Sumber Nilai V)")
+113 |         
+114 |         # Tampilkan segitiga AB dengan baris 7 berwarna biru
+115 |         for i, baris in enumerate(segitiga_AB):
+116 |             spasi = "  " * (13 - i)
+117 |             print(spasi, end="")
+118 |             
+119 |             for j, bilangan in enumerate(baris):
+120 |                 if i == 6:  # Baris ke-7
+121 |                     print(f"\033[94m{bilangan:2}\033[0m ", end="")  # Biru
+122 |                 else:
+123 |                     print(f"{bilangan:2} ", end="")
+124 |             print()
+125 |         
+126 |         print(f"\n🔗 Hubungan: Nilai V untuk puncak {puncak} diambil dari \033[94mBaris 7\033[0m segitiga puncak {AB}")
+127 |         print(f"   Nilai V{puncak} = {V}")
+128 |     
+129 |     return H, V
+130 | 
+131 | def tampilkan_tabel_H_V(H, V, puncak):
+132 |     """Menampilkan tabel nilai H dan V"""
+133 |     print(f"\n{' TABEL NILAI H DAN V ':=^50}")
+134 |     print(f"Untuk Nilai Puncak: {puncak}")
+135 |     
+136 |     print("\nNilai H (Horizontal):")
+137 |     print("┌──────┬─────┬──────────────────────┐")
+138 |     print("│  H   │ Nilai │ Posisi dalam Segitiga │")
+139 |     print("├──────┼─────┼──────────────────────┤")
+140 |     posisi = ["Baris 1 Kolom 1", "Baris 3 Kolom 2", "Baris 5 Kolom 3", 
+141 |               "Baris 7 Kolom 4", "Baris 9 Kolom 5", "Baris 11 Kolom 6", 
+142 |               "Baris 13 Kolom 7"]
+143 |     
+144 |     for i in range(7):
+145 |         print(f"│  H{i+1}  │  {H[i]:2}  │ {posisi[i]:20} │")
+146 |     print("└──────┴─────┴──────────────────────┘")
+147 |     
+148 |     print("\nNilai V (Vertikal):")
+149 |     print("┌──────┬─────┐")
+150 |     print("│  V   │ Nilai │")
+151 |     print("├──────┼─────┤")
+152 |     for i in range(7):
+153 |         print(f"│  V{i+1}  │  {V[i]:2}  │")
+154 |     print("└──────┴─────┘")
+155 |     
+156 |     if 1 <= puncak <= 33:
+157 |         AB = HA_TO_AB[puncak]
+158 |         print(f"\n💡 Nilai V berasal dari \033[94mBaris 7\033[0m segitiga puncak {AB}")
+159 | 
+160 | def main():
+161 |     print("=" * 70)
+162 |     print("     PROGRAM POLA SEGITIGA BILANGAN 1-91")
+163 |     print("     [HA: H saja | AB: Baris 7 sumber V]")
+164 |     print("=" * 70)
+165 |     print("✨ Visualisasi 2 segitiga:")
+166 |     print("   • \033[91mSegitiga HA\033[0m: H1-H7 berwarna merah")
+167 |     print("   • \033[94mSegitiga AB\033[0m: Baris 7 (sumber V) berwarna biru")
+168 |     
+169 |     while True:
+170 |         try:
+171 |             puncak = int(input("\n🎯 Masukkan nilai puncak (1-91, khususnya 1-33): "))
+172 |             
+173 |             if puncak < 1 or puncak > 91:
+174 |                 print("❌ Error: Nilai puncak harus antara 1 dan 91")
+175 |                 continue
+176 |             
+177 |             # Tampilkan 2 segitiga
+178 |             H, V = tampilkan_dua_segitiga(puncak)
+179 |             
+180 |             # Tampilkan tabel
+181 |             tampilkan_tabel_H_V(H, V, puncak)
+182 |             
+183 |             # Opsi lanjut
+184 |             lanjut = input("\n🔄 Apakah ingin menganalisis puncak lain? (y/n): ").lower()
+185 |             if lanjut not in ['y', 'ya', 'yes']:
+186 |                 print("\n🎉 Program selesai! Pola berhasil dipecahkan! 🎯✨")
+187 |                 break
+188 |                 
+189 |         except ValueError:
+190 |             print("❌ Error: Masukkan angka yang valid!")
+191 |         except KeyboardInterrupt:
+192 |             print("\n\n⏹️  Program dihentikan oleh pengguna")
+193 |             break
+194 | 
+195 | if __name__ == "__main__":
+196 |     main()
+
+================================================================================
+
+[10/10] FILE: testSegitigaV30.py
+ENCODING: utf-8 | LINES: 217
+--------------------------------------------------------------------------------
+  1 | # Urutan dasar U (untuk puncak = 1)
+  2 | U = [
+  3 |     1, 2, 14, 3, 15, 26, 4, 16, 27, 37, 5, 17, 28, 38, 47, 6, 18, 29, 39, 48, 56, 
+  4 |     7, 19, 30, 40, 49, 57, 64, 8, 20, 31, 41, 50, 58, 65, 71, 9, 21, 32, 42, 51, 
+  5 |     59, 66, 72, 77, 10, 22, 33, 43, 52, 60, 67, 73, 78, 82, 11, 23, 34, 44, 53, 
+  6 |     61, 68, 74, 79, 83, 86, 12, 24, 35, 45, 54, 62, 69, 75, 80, 84, 87, 89, 13, 
+  7 |     25, 36, 46, 55, 63, 70, 76, 81, 85, 88, 90, 91
+  8 | ]
+  9 | 
+ 10 | # Tabel HA -> AB (Angka Bawah)
+ 11 | HA_TO_AB = {
+ 12 |     1: 1, 2: 2, 3: 23, 4: 32, 5: 3, 6: 24, 7: 33, 8: 4, 9: 25,
+ 13 |     10: 5, 11: 26, 12: 6, 13: 27, 14: 7, 15: 28, 16: 8, 17: 29,
+ 14 |     18: 9, 19: 30, 20: 10, 21: 31, 22: 11, 23: 12, 24: 13,
+ 15 |     25: 14, 26: 15, 27: 16, 28: 17, 29: 18, 30: 19, 31: 20,
+ 16 |     32: 21, 33: 22
+ 17 | }
+ 18 | 
+ 19 | def buat_segitiga(puncak):
+ 20 |     """Membuat segitiga berdasarkan nilai puncak"""
+ 21 |     if puncak < 1 or puncak > 91:
+ 22 |         return None
+ 23 |     
+ 24 |     try:
+ 25 |         idx = U.index(puncak)
+ 26 |     except ValueError:
+ 27 |         return None
+ 28 |     
+ 29 |     S = U[idx:] + U[:idx]
+ 30 |     segitiga = []
+ 31 |     pos = 0
+ 32 |     for baris in range(1, 14):
+ 33 |         bilangan_baris = []
+ 34 |         for k in range(baris):
+ 35 |             bilangan_baris.append(S[pos])
+ 36 |             pos += 1
+ 37 |         segitiga.append(bilangan_baris)
+ 38 |     
+ 39 |     return segitiga
+ 40 | 
+ 41 | # --- FUNGSI YANG MENGHITUNG NILAI ASLI TIDAK BERUBAH ---
+ 42 | def ekstrak_V_asli(segitiga_HA): # Nama sementara untuk menghindari kebingungan
+ 43 |     """Mengekstrak 7 nilai dari posisi miring (dulu disebut H)"""
+ 44 |     if segitiga_HA is None:
+ 45 |         return []
+ 46 |     
+ 47 |     nilai_asli = []
+ 48 |     posisi_H = [(0,0), (2,1), (4,2), (6,3), (8,4), (10,5), (12,6)] # Posisi lama H
+ 49 |     
+ 50 |     for baris_idx, kolom_idx in posisi_H:
+ 51 |         if baris_idx < len(segitiga_HA) and kolom_idx < len(segitiga_HA[baris_idx]):
+ 52 |             nilai_asli.append(segitiga_HA[baris_idx][kolom_idx])
+ 53 |         else:
+ 54 |             nilai_asli.append(None)
+ 55 |     
+ 56 |     return nilai_asli
+ 57 | 
+ 58 | def ekstrak_H_asli(puncak): # Nama sementara untuk menghindari kebingungan
+ 59 |     """
+ 60 |     Mengekstrak 7 nilai dari baris ke-7 AB (dulu disebut V).
+ 61 |     Modifikasi: Sekarang berlaku untuk semua puncak 1-91.
+ 62 |     """
+ 63 |     if puncak < 1 or puncak > 91:
+ 64 |         return []
+ 65 | 
+ 66 |     HA = (puncak - 1) % 33 + 1
+ 67 |     AB = HA_TO_AB.get(HA)
+ 68 | 
+ 69 |     if AB is None:
+ 70 |         print(f"⚠️  Peringatan: Tidak ditemukan AB untuk HA = {HA}")
+ 71 |         return []
+ 72 | 
+ 73 |     segitiga_AB = buat_segitiga(AB)
+ 74 |     if segitiga_AB and len(segitiga_AB) > 6:
+ 75 |         return segitiga_AB[6][:7] # Baris ke-7 (indeks 6) adalah baris ke-7
+ 76 |     else:
+ 77 |         return []
+ 78 | # --- END FUNGSI YANG MENGHITUNG NILAI ASLI ---
+ 79 | 
+ 80 | # --- FUNGSI- FUNGSI DENGAN NAMA BARU SESUAI PERMINTAAN ANDA ---
+ 81 | def ekstrak_H(puncak):
+ 82 |     """Ekstrak nilai H (baru): Baris 7 dari AB (dulu disebut V_asli)"""
+ 83 |     return ekstrak_H_asli(puncak)
+ 84 | 
+ 85 | def ekstrak_V(segitiga_HA):
+ 86 |     """Ekstrak nilai V (baru): Posisi miring dari HA (dulu disebut H_asli)"""
+ 87 |     return ekstrak_V_asli(segitiga_HA)
+ 88 | 
+ 89 | # --- FUNGSI TAMBAHAN UNTUK TAMPILAN ---
+ 90 | def tampilkan_dua_segitiga(puncak):
+ 91 |     """Menampilkan 2 segitiga: HA (V saja - posisi miring) dan AB (H, yaitu baris 7)"""
+ 92 |     # Segitiga HA (utama)
+ 93 |     segitiga_HA = buat_segitiga(puncak)
+ 94 |     V = ekstrak_V(segitiga_HA) # Sekarang V adalah nilai dari posisi miring
+ 95 |     H = ekstrak_H(puncak)      # Sekarang H adalah nilai dari baris ke-7 AB
+ 96 | 
+ 97 |     # Posisi V dalam segitiga HA (dulu posisi H)
+ 98 |     posisi_V_HA = [(0,0), (2,1), (4,2), (6,3), (8,4), (10,5), (12,6)]
+ 99 |     
+100 |     print(f"\n{' ANALISIS PUNCAK ' + str(puncak) + ' ':=^70}")
+101 |     
+102 |     # Tampilkan segitiga HA dengan V saja (MERAH) - posisi miring
+103 |     print(f"\n1. SEGITIGA PUNCAK {puncak} (HA):")
+104 |     print("   Merah = Posisi V1-V7 (Pola Miring)")
+105 |     
+106 |     for i, baris in enumerate(segitiga_HA):
+107 |         spasi = "  " * (13 - i)
+108 |         print(spasi, end="")
+109 |         
+110 |         for j, bilangan in enumerate(baris):
+111 |             if (i, j) in posisi_V_HA:
+112 |                 print(f"\033[91m{bilangan:2}\033[0m ", end="")  # Merah untuk V
+113 |             else:
+114 |                 print(f"{bilangan:2} ", end="")
+115 |         print()
+116 |     
+117 |     # Tampilkan segitiga AB
+118 |     HA_yang_digunakan = (puncak - 1) % 33 + 1
+119 |     AB = HA_TO_AB.get(HA_yang_digunakan)
+120 |     
+121 |     if AB is None:
+122 |         print(f"\n❌ Error: Tidak ditemukan AB untuk HA = {HA_yang_digunakan}. Nilai H tidak dapat diambil.")
+123 |         return V, H
+124 | 
+125 |     segitiga_AB = buat_segitiga(AB)
+126 |     
+127 |     print(f"\n2. SEGITIGA PUNCAK {AB} (AB - Sumber Nilai H, berdasarkan HA siklus {HA_yang_digunakan}):")
+128 |     print("   Biru = Baris 7 (Sumber Nilai H - Horizontal)")
+129 |     
+130 |     # Tampilkan segitiga AB dengan baris 7 berwarna biru
+131 |     for i, baris in enumerate(segitiga_AB):
+132 |         spasi = "  " * (13 - i)
+133 |         print(spasi, end="")
+134 |         
+135 |         for j, bilangan in enumerate(baris):
+136 |             if i == 6:  # Baris ke-7 (indeks 6)
+137 |                 print(f"\033[94m{bilangan:2}\033[0m ", end="")  # Biru
+138 |             else:
+139 |                 print(f"{bilangan:2} ", end="")
+140 |         print()
+141 |     
+142 |     print(f"\n🔗 Hubungan: Nilai H untuk puncak {puncak} diambil dari Baris 7 segitiga puncak {AB}")
+143 |     print(f"   Nilai H{puncak} = {H}")
+144 |     
+145 |     return V, H
+146 | 
+147 | def tampilkan_tabel_H_V(V, H, puncak): # Urutan parameter: V dulu, H kedua
+148 |     """Menampilkan tabel nilai V dan H (nama berubah sesuai permintaan)"""
+149 |     print(f"\n{' TABEL NILAI V DAN H ':=^50}") # Judul tabel disesuaikan
+150 |     print(f"Untuk Nilai Puncak: {puncak}")
+151 |     
+152 |     # --- V (sekarang adalah nilai dari posisi miring di HA) ---
+153 |     print("\nNilai V (Pola Miring dari HA):")
+154 |     print("┌──────┬─────┬──────────────────────┐")
+155 |     print("│  V   │ Nilai │ Posisi dalam Segitiga │")
+156 |     print("├──────┼─────┼──────────────────────┤")
+157 |     posisi = ["Baris 1 Kolom 1", "Baris 3 Kolom 2", "Baris 5 Kolom 3", 
+158 |               "Baris 7 Kolom 4", "Baris 9 Kolom 5", "Baris 11 Kolom 6", 
+159 |               "Baris 13 Kolom 7"]
+160 |     
+161 |     for i in range(7):
+162 |         print(f"│  V{i+1}  │  {V[i]:2}  │ {posisi[i]:20} │")
+163 |     print("└──────┴─────┴──────────────────────┘")
+164 |     
+165 |     # --- H (sekarang adalah nilai dari baris ke-7 AB) ---
+166 |     print("\nNilai H (Horizontal / Baris 7 dari AB):")
+167 |     print("┌──────┬─────┐")
+168 |     print("│  H   │ Nilai │")
+169 |     print("├──────┼─────┤")
+170 |     for i in range(7):
+171 |         print(f"│  H{i+1}  │  {H[i]:2}  │")
+172 |     print("└──────┴─────┘")
+173 |     
+174 |     # --- Info Sumber ---
+175 |     HA_siklus = (puncak - 1) % 33 + 1
+176 |     AB_sumber = HA_TO_AB.get(HA_siklus)
+177 |     if AB_sumber:
+178 |         print(f"\n💡 Nilai H berasal dari Baris 7 segitiga puncak {AB_sumber}, yang dihubungkan dari HA siklus {HA_siklus}")
+179 | 
+180 | 
+181 | def main():
+182 |     print("=" * 70)
+183 |     print("     PROGRAM POLA SEGITIGA BILANGAN 1-91 (Dimodifikasi - H/V Ditukar)")
+184 |     print("     [HA: V (pola miring) | AB: H (baris 7)]")
+185 |     print("=" * 70)
+186 |     print("✨ Visualisasi 2 segitiga:")
+187 |     print("   • Segitiga HA: V1-V7 berwarna merah (Pola Miring)")
+188 |     print("   • Segitiga AB: Baris 7 (sumber H) berwarna biru")
+189 |     
+190 |     while True:
+191 |         try:
+192 |             puncak = int(input("\n🎯 Masukkan nilai puncak (1-91): "))
+193 |             
+194 |             if puncak < 1 or puncak > 91:
+195 |                 print("❌ Error: Nilai puncak harus antara 1 dan 91")
+196 |                 continue
+197 |             
+198 |             # Tampilkan 2 segitiga
+199 |             V, H = tampilkan_dua_segitiga(puncak) # Urutan output: V, H
+200 |             
+201 |             # Tampilkan tabel
+202 |             tampilkan_tabel_H_V(V, H, puncak) # Urutan parameter: V, H
+203 |             
+204 |             # Opsi lanjut
+205 |             lanjut = input("\n🔄 Apakah ingin menganalisis puncak lain? (y/n): ").lower()
+206 |             if lanjut not in ['y', 'ya', 'yes']:
+207 |                 print("\n🎉 Program selesai! Pola berhasil dipecahkan! 🎯✨")
+208 |                 break
+209 |                 
+210 |         except ValueError:
+211 |             print("❌ Error: Masukkan angka yang valid!")
+212 |         except KeyboardInterrupt:
+213 |             print("\n\n⏹️  Program dihentikan oleh pengguna")
+214 |             break
+215 | 
+216 | if __name__ == "__main__":
+217 |     main()
+
+================================================================================
