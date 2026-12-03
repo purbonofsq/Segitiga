@@ -1,3 +1,5 @@
+# Program ini masih salah konsep perhitungan segitiga
+
 import csv
 from datetime import datetime
 
