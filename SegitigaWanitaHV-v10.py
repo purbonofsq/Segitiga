@@ -1,3 +1,5 @@
+# Konsep perhitungan segitiga wanita sudah benar, namun ada kesalahan konsep penamaan dan pengambilan nilai H(orizontal) dan V(ertikal). Program ini sudah diperbaiki menjadi SegitigaWanitaHV-v11.py
+
 # Urutan dasar U (untuk puncak = 1)
 U = [
     1, 2, 14, 3, 15, 26, 4, 16, 27, 37, 5, 17, 28, 38, 47, 6, 18, 29, 39, 48, 56, 

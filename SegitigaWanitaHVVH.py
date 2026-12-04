@@ -1,3 +1,10 @@
+# Konsep Dasar perhitungan segitiga wanita Horizontal.
+# Nilai Horizontal pada nilai puncak tertentu.
+# Nilai Vertikal diambil dari nilai puncak segitiga wanita yang sudah ditentukan.
+#
+# Contoh : Perhitungan segitiga wanita Horizontal dengan segitiga nilai puncak 23, mengambil nilai Vertikal dari segitiga wanita nilai puncak 12.
+# Jadi nilai Horizontal diambil dari segitiga wanita nilai puncak 23, sedangkan nilai Vertikal diambil dari segitiga wanita nilai puncak 12.
+
 import csv
 from datetime import datetime
 
