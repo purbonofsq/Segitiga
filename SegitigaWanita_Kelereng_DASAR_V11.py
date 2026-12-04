@@ -2,9 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Program Segitiga Wanita - Output Excel (.xlsx) untuk Puncak 1-91
-Logika Final:
-- Va-Vg (MERAH) = Diambil dari posisi diagonal (miring) pada SATU segitiga puncak.
-- Ha-Hg (BIRU)  = Diambil dari Baris ke-7 pada SATU segitiga puncak yang sama.
+Dengan Signature "BN27. Depok, [Tanggal]" di setiap sheet.
 """
 
 import os
@@ -34,6 +32,10 @@ U = [
 # Posisi Va-Vg (Diagonal/Miring)
 POSISI_VA_VG = [(0, 0), (2, 1), (4, 2), (6, 3), (8, 4), (10, 5), (12, 6)]
 
+# Tanggal dinamis untuk signature
+TANGGAL_SEKARANG = datetime.now().strftime("%d/%m/%Y")
+SIGNATURE_TEXT = f"BN27. Depok, {TANGGAL_SEKARANG}"
+
 # ============================================================
 # STYLE EXCEL
 # ============================================================
@@ -44,7 +46,10 @@ WARON_NETRAL = PatternFill(start_color="F8F9FA", end_color="F8F9FA", fill_type="
 FONT_ANGKA = Font(name='Arial', size=10, bold=True)
 FONT_ANGKA_PUTIH = Font(name='Arial', size=10, bold=True, color='FFFFFF')
 FONT_JUDUL = Font(name='Arial', size=12, bold=True)
+# 🆕 Style untuk Signature
+FONT_SIGNATURE = Font(name='Arial', size=9, italic=True, color='808080') 
 ALIGN_CENTER = Alignment(horizontal='center', vertical='center')
+ALIGN_RIGHT = Alignment(horizontal='right', vertical='center')
 
 # ============================================================
 # FUNGSI INTI
@@ -131,24 +136,28 @@ def buat_sheet_segitiga_angka(wb: Workbook, puncak: int, nama_sheet: str):
     ws[f'A{TABEL_ROW + 1}'].value = f"Ha-Hg: {Ha_Hg}"
     ws[f'A{TABEL_ROW + 1}'].font = Font(size=9, bold=True)
 
+    # 🆕 Tambahkan Signature di pojok kanan bawah
+    sig_row = TABEL_ROW + 3
+    cell_sig = ws.cell(row=sig_row, column=15, value=SIGNATURE_TEXT)
+    cell_sig.font = FONT_SIGNATURE
+    cell_sig.alignment = ALIGN_RIGHT
+
 def buat_sheet_ringkasan_Va_Ha(wb: Workbook):
     """
-    🆕 Sheet Baru: Ringkasan Va-Ha untuk Puncak 1-91.
-    Logika: Va-Vg dan Ha-Hg diambil dari SATU segitiga yang sama.
+    Sheet Ringkasan Va-Ha untuk Puncak 1-91.
     """
     ws = wb.create_sheet(title="Ringkasan Va-Ha (1-91)")
 
     ws.merge_cells('A1:O1')
-    ws['A1'].value = "📊 Ringkasan Nilai Va-Vg (MERAH) & Ha-Hg (BIRU) - Puncak 1-91"
+    ws['A1'].value = "📊 Ringkasan Nilai Segitiga WANITA - Puncak 1-91"
     ws['A1'].font = Font(name='Arial', size=13, bold=True)
     ws['A1'].alignment = ALIGN_CENTER
 
     ws.merge_cells('A2:O2')
-    ws['A2'].value = "Sumber: Murni dari SATU segitiga masing-masing puncak (Tanpa pemetaan AB)"
+    ws['A2'].value = "Va-Vg : Vertikal, Ve : Nilai Sumbu 5, Ha-Hg : Horizontal"
     ws['A2'].font = Font(size=9, italic=True)
     ws['A2'].alignment = ALIGN_CENTER
 
-    # Header Tabel
     HEADER_ROW = 4
     headers = ["Puncak", "Va", "Vb", "Vc", "Vd", "Ve", "Vf", "Vg", 
                "Ha", "Hb", "Hc", "Hd", "He", "Hf", "Hg"]
@@ -165,10 +174,9 @@ def buat_sheet_ringkasan_Va_Ha(wb: Workbook):
         else:
             cell.fill = PatternFill(start_color="1971C2", end_color="1971C2", fill_type="solid")
 
-    # Data 1-91
     for p in range(1, 92):
         row = HEADER_ROW + p
-        segitiga = buat_segitiga(p) # SATU segitiga saja!
+        segitiga = buat_segitiga(p)
         
         Va_Vg = ekstrak_Va_Vg(segitiga)
         Ha_Hg = ekstrak_Ha_Hg(segitiga)
@@ -182,29 +190,27 @@ def buat_sheet_ringkasan_Va_Ha(wb: Workbook):
             if k == 0:
                 cell.fill = PatternFill(start_color="FFE8CC", end_color="FFE8CC", fill_type="solid")
             elif 1 <= k <= 7:
-                cell.fill = WARON_MERAH  # MERAH
+                cell.fill = WARON_MERAH
                 cell.font = FONT_ANGKA_PUTIH
             else:
-                cell.fill = WARON_BIRU   # BIRU
+                cell.fill = WARON_BIRU
                 cell.font = FONT_ANGKA_PUTIH
 
-    # Legenda
     LEGENDA_ROW = HEADER_ROW + 93
     ws.merge_cells(f'A{LEGENDA_ROW}:O{LEGENDA_ROW}')
     ws[f'A{LEGENDA_ROW}'].value = "📌 Keterangan:"
     ws[f'A{LEGENDA_ROW}'].font = Font(bold=True, size=11)
 
-    cell_v = ws.cell(row=LEGENDA_ROW + 1, column=1, value="● Va-Vg = Posisi Diagonal/Miring (MERAH)")
+    cell_v = ws.cell(row=LEGENDA_ROW + 1, column=1, value="● Va-Vg = Posisi Vertikal (MERAH)")
     cell_v.fill = WARON_MERAH
     cell_v.font = FONT_ANGKA_PUTIH
     ws.merge_cells(f'A{LEGENDA_ROW + 1}:H{LEGENDA_ROW + 1}')
 
-    cell_h = ws.cell(row=LEGENDA_ROW + 1, column=9, value="● Ha-Hg = Baris ke-7 Segitiga (BIRU)")
+    cell_h = ws.cell(row=LEGENDA_ROW + 1, column=9, value="● Ha-Hg = Posisi Horizontal Baris ke-7 Segitiga (BIRU)")
     cell_h.fill = WARON_BIRU
     cell_h.font = FONT_ANGKA_PUTIH
     ws.merge_cells(f'I{LEGENDA_ROW + 1}:O{LEGENDA_ROW + 1}')
 
-    # Verifikasi Puncak 4
     VERIF_ROW = LEGENDA_ROW + 3
     ws.merge_cells(f'A{VERIF_ROW}:O{VERIF_ROW}')
     ws[f'A{VERIF_ROW}'].value = "✅ Verifikasi (Puncak 4):"
@@ -219,6 +225,12 @@ def buat_sheet_ringkasan_Va_Ha(wb: Workbook):
     ws[f'H{VERIF_ROW + 1}'].value = f"Ha-Hg: {H4}"
     ws[f'H{VERIF_ROW + 1}'].font = Font(size=9, bold=True, color="1971C2")
 
+    # 🆕 Tambahkan Signature di pojok kanan bawah sheet ringkasan
+    sig_row = VERIF_ROW + 4
+    cell_sig = ws.cell(row=sig_row, column=15, value=SIGNATURE_TEXT)
+    cell_sig.font = FONT_SIGNATURE
+    cell_sig.alignment = ALIGN_RIGHT
+
     ws.column_dimensions['A'].width = 10
     for k in range(2, 16):
         ws.column_dimensions[get_column_letter(k)].width = 6
@@ -227,22 +239,20 @@ def buat_sheet_ringkasan_Va_Ha(wb: Workbook):
 # EKSPOR UTAMA
 # ============================================================
 def ekspor_1_91():
-    filename = f"Segitiga_Angka_1-91_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+    filename = f"Segitiga_WANITA_1-91_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
     wb = Workbook()
     if "Sheet" in wb.sheetnames:
         del wb["Sheet"]
 
     print(f"\n🔄 Membuat file Excel untuk Puncak 1-91: {filename}")
+    print(f"📝 Signature yang digunakan: '{SIGNATURE_TEXT}'")
     
-    # Sheet Ringkasan Va-Ha (Logika Baru: 1 Segitiga, Puncak 1-91)
     buat_sheet_ringkasan_Va_Ha(wb)
     print("   ✓ Sheet 'Ringkasan Va-Ha (1-91)' selesai")
 
-    # Sheet Visualisasi Individual (1-91)
     for p in range(1, 92):
         nama_sheet = f"Puncak_{p:02d}"
         buat_sheet_segitiga_angka(wb, p, nama_sheet)
-        # Print progress setiap kelipatan 10 agar tidak terlalu spam
         if p % 10 == 0 or p == 91:
             print(f"   ✓ Memproses Puncak {p}...")
 
@@ -253,7 +263,7 @@ def ekspor_1_91():
 def main():
     print("=" * 60)
     print("   SEGITIGA WANITA - OUTPUT EXCEL (PUNCAK 1-91)")
-    print("   Logika: Va-Vg & Ha-Hg dari SATU segitiga yang sama")
+    print("   + Signature 'BN27. Depok, [Tanggal]' di tiap sheet")
     print("=" * 60)
     ekspor_1_91()
 
