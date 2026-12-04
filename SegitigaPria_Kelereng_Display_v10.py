@@ -3,8 +3,10 @@
 """
 Program Segitiga Pria - Output Excel (.xlsx) untuk Puncak 1-91
 Update: 
-- Warna Ungu HANYA di posisi Ve (nilai ke-5 dari V).
-- Tabel Ringkasan menggunakan Grid-line (border) antar baris/kolom.
+- Ha-Hg diambil dari Baris 7 dengan urutan KANAN ke KIRI.
+- Menambahkan catatan "Pengambilan dari Kanan ke Kiri" di sheet segitiga.
+- Warna Ungu HANYA di posisi Ve.
+- Tabel Ringkasan menggunakan Grid-line.
 """
 
 import os
@@ -32,9 +34,13 @@ def get_base_value(row: int, col: int) -> int:
     """Menghitung nilai dasar (1-91) untuk posisi (row, col) pada segitiga sekuensial."""
     return (row * (row - 1)) // 2 + col
 
-# Base values untuk posisi V (Diagonal) dan H (Baris 7)
+# Base values untuk posisi V (Diagonal)
 V_BASES = [1, 5, 13, 25, 41, 61, 85]
-H_BASES = list(range(22, 29)) # [22, 23, 24, 25, 26, 27, 28]
+
+# 🆕 Base values untuk posisi H (Baris 7), dibalik untuk pengambilan KANAN ke KIRI
+# Sebelumnya: list(range(22, 29)) -> [22, 23, 24, 25, 26, 27, 28]
+# Sekarang: [28, 27, 26, 25, 24, 23, 22]
+H_BASES = list(range(28, 21, -1)) 
 
 def get_Va_Vg(n: int) -> List[int]:
     return [get_val(v, n) for v in V_BASES]
@@ -69,12 +75,13 @@ FONT_ANGKA = Font(name='Arial', size=10, bold=True)
 FONT_ANGKA_PUTIH = Font(name='Arial', size=10, bold=True, color='FFFFFF')
 FONT_JUDUL = Font(name='Arial', size=12, bold=True)
 FONT_SIGNATURE = Font(name='Arial', size=9, italic=True, color='808080')
+FONT_CATATAN = Font(name='Arial', size=9, italic=True, color='666666')
 
 # Alignment
 ALIGN_CENTER = Alignment(horizontal='center', vertical='center')
 ALIGN_RIGHT = Alignment(horizontal='right', vertical='center')
 
-# 🆕 Grid-line (Border) untuk Tabel Ringkasan
+# Grid-line (Border) untuk Tabel Ringkasan
 BORDER_THIN = Border(
     left=Side(style='thin', color='B0B0B0'),
     right=Side(style='thin', color='B0B0B0'),
@@ -117,7 +124,7 @@ def buat_sheet_segitiga_pria(wb: Workbook, puncak: int, nama_sheet: str):
             cell.alignment = ALIGN_CENTER
             cell.font = FONT_ANGKA
 
-            # 🆕 Logika Pewarnaan: Ungu HANYA untuk nilai Ve
+            # Logika Pewarnaan: Ungu HANYA untuk nilai Ve
             if nilai == ve_value:
                 cell.fill = WARON_UNGU
                 cell.font = FONT_ANGKA_PUTIH
@@ -134,8 +141,14 @@ def buat_sheet_segitiga_pria(wb: Workbook, puncak: int, nama_sheet: str):
     TABEL_ROW = START_ROW + MAX_BARIS + 2
     ws[f'A{TABEL_ROW}'].value = f"Va-Vg (Miring): {Va_Vg}"
     ws[f'A{TABEL_ROW}'].font = Font(size=9, bold=True)
-    ws[f'A{TABEL_ROW + 1}'].value = f"Ha-Hg (Baris 7): {Ha_Hg}"
+    
+    # 🆕 Update teks Ha-Hg dan tambahkan catatan di samping
+    ws[f'A{TABEL_ROW + 1}'].value = f"Ha-Hg (Baris 7, Kanan ke Kiri): {Ha_Hg}"
     ws[f'A{TABEL_ROW + 1}'].font = Font(size=9, bold=True)
+    
+    cell_catatan = ws.cell(row=TABEL_ROW + 1, column=15, value="Pengambilan dari Kanan ke Kiri")
+    cell_catatan.font = FONT_CATATAN
+    cell_catatan.alignment = ALIGN_RIGHT
 
     # Signature
     sig_row = TABEL_ROW + 3
@@ -153,7 +166,7 @@ def buat_sheet_ringkasan_pria(wb: Workbook):
     ws['A1'].alignment = ALIGN_CENTER
 
     ws.merge_cells('A2:O2')
-    ws['A2'].value = "Logika: Aritmatika Modular | Ungu = Khusus Posisi Ve | Grid-line aktif"
+    ws['A2'].value = "Logika: Aritmatika Modular | Ungu = Khusus Posisi Ve | Ha-Hg diambil Kanan ke Kiri"
     ws['A2'].font = Font(size=9, italic=True)
     ws['A2'].alignment = ALIGN_CENTER
 
@@ -161,12 +174,12 @@ def buat_sheet_ringkasan_pria(wb: Workbook):
     headers = ["Puncak", "Va", "Vb", "Vc", "Vd", "Ve", "Vf", "Vg", 
                "Ha", "Hb", "Hc", "Hd", "He", "Hf", "Hg"]
 
-    # 🆕 Buat Header dengan Grid-line
+    # Buat Header dengan Grid-line
     for k, h in enumerate(headers):
         cell = ws.cell(row=HEADER_ROW, column=k + 1, value=h)
         cell.alignment = ALIGN_CENTER
         cell.font = Font(bold=True, color="FFFFFF")
-        cell.border = BORDER_THIN # Grid-line
+        cell.border = BORDER_THIN
 
         if k == 0:
             cell.fill = PatternFill(start_color="495057", end_color="495057", fill_type="solid")
@@ -175,25 +188,23 @@ def buat_sheet_ringkasan_pria(wb: Workbook):
         else:
             cell.fill = PatternFill(start_color="1971C2", end_color="1971C2", fill_type="solid")
 
-    # 🆕 Buat Data dengan Grid-line
+    # Buat Data dengan Grid-line
     for p in range(1, 92):
         row = HEADER_ROW + p
         Va_Vg = get_Va_Vg(p)
         Ha_Hg = get_Ha_Hg(p)
         data = [p] + Va_Vg + Ha_Hg
-        ve_value = Va_Vg[4] # Nilai Ve untuk baris ini
 
         for k, val in enumerate(data):
             cell = ws.cell(row=row, column=k + 1, value=val)
             cell.alignment = ALIGN_CENTER
             cell.font = Font(name='Arial', size=10, bold=True)
-            cell.border = BORDER_THIN # 🆕 Grid-line untuk setiap sel data
+            cell.border = BORDER_THIN # Grid-line untuk setiap sel data
 
             if k == 0:
                 cell.fill = PatternFill(start_color="FFE8CC", end_color="FFE8CC", fill_type="solid")
             elif 1 <= k <= 7:
-                # 🆕 Cek apakah ini kolom Ve (index 5)
-                if k == 5: 
+                if k == 5: # Kolom Ve (index 5)
                     cell.fill = WARON_UNGU
                 else:
                     cell.fill = WARON_MERAH
@@ -216,7 +227,7 @@ def buat_sheet_ringkasan_pria(wb: Workbook):
     ws[f'D{LEGENDA_ROW + 1}'].fill = WARON_UNGU
     ws[f'D{LEGENDA_ROW + 1}'].font = FONT_ANGKA_PUTIH
 
-    ws[f'G{LEGENDA_ROW + 1}'].value = "🔵 Biru = Ha-Hg"
+    ws[f'G{LEGENDA_ROW + 1}'].value = "🔵 Biru = Ha-Hg (Kanan ke Kiri)"
     ws[f'G{LEGENDA_ROW + 1}'].fill = WARON_BIRU
     ws[f'G{LEGENDA_ROW + 1}'].font = FONT_ANGKA_PUTIH
 
@@ -243,7 +254,7 @@ def ekspor_segitiga_pria_1_91():
     print(f"📝 Signature: '{SIGNATURE_TEXT}'")
     
     buat_sheet_ringkasan_pria(wb)
-    print("   ✓ Sheet 'Ringkasan Pria (1-91)' selesai (dengan Grid-line)")
+    print("   ✓ Sheet 'Ringkasan Pria (1-91)' selesai")
 
     for p in range(1, 92):
         nama_sheet = f"Pria_{p:02d}"
@@ -258,7 +269,7 @@ def ekspor_segitiga_pria_1_91():
 def main():
     print("=" * 60)
     print("   SEGITIGA PRIA - OUTPUT EXCEL (PUNCAK 1-91)")
-    print("   Update: Ungu hanya di Ve + Grid-line Tabel Ringkasan")
+    print("   Update: Ha-Hg diambil Kanan ke Kiri")
     print("=" * 60)
     ekspor_segitiga_pria_1_91()
 
