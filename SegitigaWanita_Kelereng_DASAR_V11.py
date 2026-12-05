@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Program Segitiga Wanita - Output Excel (.xlsx) untuk Puncak 1-91
-Dengan Signature "BN27. Depok, [Tanggal]" di setiap sheet.
+Dengan Signature "BWHM21 | BN27. Depok, [Tanggal]" di setiap sheet.
 """
 
 import os
@@ -34,7 +34,7 @@ POSISI_VA_VG = [(0, 0), (2, 1), (4, 2), (6, 3), (8, 4), (10, 5), (12, 6)]
 
 # Tanggal dinamis untuk signature
 TANGGAL_SEKARANG = datetime.now().strftime("%d/%m/%Y")
-SIGNATURE_TEXT = f"BN27. Depok, {TANGGAL_SEKARANG}"
+SIGNATURE_TEXT = f"BWHM21 | BN27. Depok, {TANGGAL_SEKARANG}"
 
 # ============================================================
 # STYLE EXCEL
@@ -263,7 +263,7 @@ def ekspor_1_91():
 def main():
     print("=" * 60)
     print("   SEGITIGA WANITA - OUTPUT EXCEL (PUNCAK 1-91)")
-    print("   + Signature 'BN27. Depok, [Tanggal]' di tiap sheet")
+    print("   + Signature 'BWHM21 | BN27. Depok, [Tanggal]' di tiap sheet")
     print("=" * 60)
     ekspor_1_91()
 

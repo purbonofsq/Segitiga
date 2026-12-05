@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Program Segitiga Pria - Output Excel (.xlsx) untuk Puncak 1-91
-Update: 
-- Ha-Hg diambil dari Baris 7 dengan urutan KANAN ke KIRI.
-- Menambahkan catatan "Pengambilan dari Kanan ke Kiri" di sheet segitiga.
-- Warna Ungu HANYA di posisi Ve.
-- Tabel Ringkasan menggunakan Grid-line.
+Program Segitiga Pria - Output Excel (.xlsx) Final
+Logika: 
+- Va-Vg (MERAH) & Ve (UNGU) dari posisi diagonal.
+- Ha-Hg (BIRU) dari Baris 7, diambil dari KANAN ke KIRI.
+- Output: 1 Sheet Ringkasan (1-91) + 91 Sheet Visual Segitiga.
 """
 
 import os
@@ -23,7 +22,7 @@ except ImportError:
     exit(1)
 
 # ============================================================
-# LOGIKA MATEMATIKA SEGITIGA PRIA
+# 1. LOGIKA MATEMATIKA SEGITIGA PRIA
 # ============================================================
 def get_val(base_val: int, n: int) -> int:
     """Menghitung nilai berdasarkan logika sirkular 1-91."""
@@ -37,10 +36,8 @@ def get_base_value(row: int, col: int) -> int:
 # Base values untuk posisi V (Diagonal)
 V_BASES = [1, 5, 13, 25, 41, 61, 85]
 
-# 🆕 Base values untuk posisi H (Baris 7), dibalik untuk pengambilan KANAN ke KIRI
-# Sebelumnya: list(range(22, 29)) -> [22, 23, 24, 25, 26, 27, 28]
-# Sekarang: [28, 27, 26, 25, 24, 23, 22]
-H_BASES = list(range(28, 21, -1)) 
+# Base values untuk posisi H (Baris 7), dibalik untuk pengambilan KANAN ke KIRI
+H_BASES = list(range(28, 21, -1))  # [28, 27, 26, 25, 24, 23, 22]
 
 def get_Va_Vg(n: int) -> List[int]:
     return [get_val(v, n) for v in V_BASES]
@@ -49,6 +46,7 @@ def get_Ha_Hg(n: int) -> List[int]:
     return [get_val(h, n) for h in H_BASES]
 
 def generate_triangle_data(n: int) -> List[List[int]]:
+    """Membuat data segitiga 13 baris untuk puncak n."""
     triangle = []
     for row in range(1, 14):
         row_data = []
@@ -59,10 +57,10 @@ def generate_triangle_data(n: int) -> List[List[int]]:
     return triangle
 
 # ============================================================
-# KONFIGURASI STYLE EXCEL
+# 2. KONFIGURASI STYLE EXCEL
 # ============================================================
 TANGGAL_SEKARANG = datetime.now().strftime("%d/%m/%Y")
-SIGNATURE_TEXT = f"BN27. Depok, {TANGGAL_SEKARANG}"
+SIGNATURE_TEXT = f"BWHM | BN27. Depok, {TANGGAL_SEKARANG}"
 
 # Warna Fill
 WARON_MERAH = PatternFill(start_color="FF6B6B", end_color="FF6B6B", fill_type="solid")   # V (selain Ve)
@@ -90,7 +88,7 @@ BORDER_THIN = Border(
 )
 
 # ============================================================
-# FUNGSI PEMBUAT SHEET EXCEL
+# 3. FUNGSI PEMBUAT SHEET EXCEL
 # ============================================================
 def buat_sheet_segitiga_pria(wb: Workbook, puncak: int, nama_sheet: str):
     """Membuat sheet visualisasi segitiga Pria untuk satu puncak."""
@@ -101,11 +99,13 @@ def buat_sheet_segitiga_pria(wb: Workbook, puncak: int, nama_sheet: str):
     Ha_Hg = get_Ha_Hg(puncak)
     ve_value = Va_Vg[4] # Nilai khusus untuk posisi Ve (index 4)
 
+    # Judul
     ws.merge_cells('A1:P1')
     ws['A1'].value = f"Segitiga Pria - Puncak {puncak}"
     ws['A1'].font = FONT_JUDUL
     ws['A1'].alignment = ALIGN_CENTER
 
+    # Konfigurasi kolom & baris
     for col_idx in range(1, 30):
         ws.column_dimensions[get_column_letter(col_idx)].width = 3.2
     for row_idx in range(1, 25):
@@ -114,6 +114,7 @@ def buat_sheet_segitiga_pria(wb: Workbook, puncak: int, nama_sheet: str):
     START_ROW = 4
     MAX_BARIS = 13
 
+    # Gambar Segitiga
     for i, baris in enumerate(triangle):
         offset_kiri = (MAX_BARIS - len(baris))
         for j, nilai in enumerate(baris):
@@ -139,14 +140,13 @@ def buat_sheet_segitiga_pria(wb: Workbook, puncak: int, nama_sheet: str):
 
     # Tabel Ringkasan di bawah segitiga
     TABEL_ROW = START_ROW + MAX_BARIS + 2
-    ws[f'A{TABEL_ROW}'].value = f"Va-Vg (Miring): {Va_Vg}"
+    ws[f'A{TABEL_ROW}'].value = f"Va-Vg (Vertikal): {Va_Vg}"
     ws[f'A{TABEL_ROW}'].font = Font(size=9, bold=True)
     
-    # 🆕 Update teks Ha-Hg dan tambahkan catatan di samping
-    ws[f'A{TABEL_ROW + 1}'].value = f"Ha-Hg (Baris 7, Kanan ke Kiri): {Ha_Hg}"
+    ws[f'A{TABEL_ROW + 1}'].value = f"Ha-Hg (Horizontal): {Ha_Hg}"
     ws[f'A{TABEL_ROW + 1}'].font = Font(size=9, bold=True)
     
-    cell_catatan = ws.cell(row=TABEL_ROW + 1, column=15, value="Pengambilan dari Kanan ke Kiri")
+    cell_catatan = ws.cell(row=TABEL_ROW + 1, column=20, value="Pengambilan dari Kanan ke Kiri")
     cell_catatan.font = FONT_CATATAN
     cell_catatan.alignment = ALIGN_RIGHT
 
@@ -158,15 +158,15 @@ def buat_sheet_segitiga_pria(wb: Workbook, puncak: int, nama_sheet: str):
 
 def buat_sheet_ringkasan_pria(wb: Workbook):
     """Membuat sheet ringkasan Va-Ha untuk Segitiga Pria (1-91) dengan Grid-line."""
-    ws = wb.create_sheet(title="Ringkasan Pria (1-91)", index=0)
+    ws = wb.create_sheet(title="Ringkasan Segitiga Pria (1-91)", index=0)
 
     ws.merge_cells('A1:O1')
-    ws['A1'].value = "📊 Ringkasan Segitiga Pria: Va-Vg (MERAH/UNGU) & Ha-Hg (BIRU) - Puncak 1-91"
+    ws['A1'].value = "📊 Ringkasan Segitiga Pria - Puncak 1-91"
     ws['A1'].font = Font(name='Arial', size=13, bold=True)
     ws['A1'].alignment = ALIGN_CENTER
 
     ws.merge_cells('A2:O2')
-    ws['A2'].value = "Logika: Aritmatika Modular | Ungu = Khusus Posisi Ve | Ha-Hg diambil Kanan ke Kiri"
+    ws['A2'].value = "Va-Vg : Nilai Vertikal | Ungu = Ve = Nilai Sumbu 5 | Ha-Hg: Nilai Horizontal (Kanan ke Kiri)"
     ws['A2'].font = Font(size=9, italic=True)
     ws['A2'].alignment = ALIGN_CENTER
 
@@ -242,7 +242,7 @@ def buat_sheet_ringkasan_pria(wb: Workbook):
         ws.column_dimensions[get_column_letter(k)].width = 6
 
 # ============================================================
-# EKSPOR UTAMA
+# 4. EKSPOR UTAMA
 # ============================================================
 def ekspor_segitiga_pria_1_91():
     filename = f"Segitiga_Pria_1-91_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
@@ -254,7 +254,7 @@ def ekspor_segitiga_pria_1_91():
     print(f"📝 Signature: '{SIGNATURE_TEXT}'")
     
     buat_sheet_ringkasan_pria(wb)
-    print("   ✓ Sheet 'Ringkasan Pria (1-91)' selesai")
+    print("   ✓ Sheet 'Ringkasan Segitiga Pria (1-91)' selesai")
 
     for p in range(1, 92):
         nama_sheet = f"Pria_{p:02d}"
@@ -269,7 +269,7 @@ def ekspor_segitiga_pria_1_91():
 def main():
     print("=" * 60)
     print("   SEGITIGA PRIA - OUTPUT EXCEL (PUNCAK 1-91)")
-    print("   Update: Ha-Hg diambil Kanan ke Kiri")
+    print("   Update: Ha-Hg Kanan ke Kiri, Ve Ungu, Grid-line, Signature")
     print("=" * 60)
     ekspor_segitiga_pria_1_91()
 
